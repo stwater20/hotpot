@@ -20,38 +20,40 @@ export const tierOf = (s) => { const [, name, color] = TIERS.find(([min]) => s >
 
 const has = (k, ...ids) => ids.every((id) => k.has(id)), some = (k, n, ...ids) => ids.filter((id) => k.has(id)).length >= n;
 const spicy = (b) => b === 0 || b === 5;
+// [菜名, 加減分, 條件, 上桌時的說明, 圖鑑謎語, 圖鑑上畫的食材]
 const COMBOS = [
-  ['麻辣雙寶', 10, (k, b) => spicy(b) && has(k, 'duckblood', 'tofu'), '鴨血配豆腐，麻辣鍋的正宮'],
-  ['部隊鍋', 10, (k) => has(k, 'noodles', 'cheese', 'octodog'), '泡麵、起司、香腸集合完畢'],
-  ['沙茶牛的靈魂', 9, (k, b) => b === 4 && has(k, 'beef'), '沙茶遇到牛，不用多說'],
-  ['香菇雞湯', 9, (k) => has(k, 'shiitake', 'chicken'), '喝完會想打電話回家'],
-  ['龍王家宴', 9, (k) => some(k, 3, 'shrimp', 'clam', 'squid', 'crab', 'salmon'), '海裡能來的都來了'],
-  ['金沙蟹', 8, (k) => has(k, 'crab', 'pumpkin'), '南瓜和螃蟹談成了'],
-  ['鳳梨蝦球', 8, (k) => has(k, 'pineapple', 'shrimp'), '辦桌必點，美乃滋自備'],
-  ['義式偷渡', 7, (k) => has(k, 'tomato', 'cheese'), '番茄加起司，差一張餅皮'],
-  ['火鍋料大滿貫', 7, (k) => some(k, 4, 'gongwan', 'eggdump', 'kani', 'naruto', 'octodog'), '冷凍櫃整排被掃光'],
-  ['巷口關東煮', 7, (k, b) => b === 1 && has(k, 'daikon') && some(k, 1, 'naruto', 'ricecake', 'udon'), '便利商店聞了都想哭'],
-  ['濃到化不開', 6, (k, b) => (b === 3 || b === 5) && has(k, 'cheese'), '牛奶鍋加起司，湯匙會站'],
-  ['騰雲駕霧', 6, (k) => has(k, 'cloud'), '有人真的丟了一朵雲'],
-  ['手搖飲分店', -5, (k) => has(k, 'boba', 'pudding'), '這鍋可以調甜度冰塊'],
-  ['生化武器', -8, (k) => some(k, 2, 'stinky', 'durian', 'century'), '鄰居已經在群組裡問了'],
-  ['資安事件', -7, (k) => has(k, 'usb'), '撿到的隨身碟不要亂插，也不要亂煮'],
-  ['光腳回家', -6, (k) => has(k, 'slipper'), '有人今天只穿一隻拖鞋'],
-  ['冰火九重天', -4, (k, b) => spicy(b) && has(k, 'icecream'), '霜淇淋在麻辣鍋裡活了 0.3 秒'],
-  ['香菜派對', 4, (k, _b, c) => c.cilantro >= 3, '討厭香菜的人已離席'],
+  ['麻辣雙寶', 10, (k, b) => spicy(b) && has(k, 'duckblood', 'tofu'), '鴨血配豆腐，麻辣鍋的正宮', '紅湯裡的老搭檔，一個暗紅一個雪白', 'duckblood tofu'],
+  ['部隊鍋', 10, (k) => has(k, 'noodles', 'cheese', 'octodog'), '泡麵、起司、香腸集合完畢', '泡麵、起司，再來一隻章魚造型的', 'noodles cheese octodog'],
+  ['沙茶牛的靈魂', 9, (k, b) => b === 4 && has(k, 'beef'), '沙茶遇到牛，不用多說', '台灣人的靈魂湯底，配最經典的那盤肉', 'beef'],
+  ['香菇雞湯', 9, (k) => has(k, 'shiitake', 'chicken'), '喝完會想打電話回家', '感冒的時候，媽媽會煮的那一碗', 'shiitake chicken'],
+  ['龍王家宴', 9, (k) => some(k, 3, 'shrimp', 'clam', 'squid', 'crab', 'salmon'), '海裡能來的都來了', '海鮮丟三種以上', 'shrimp crab clam'],
+  ['金沙蟹', 8, (k) => has(k, 'crab', 'pumpkin'), '南瓜和螃蟹談成了', '橘色的瓜，配橫著走的', 'crab pumpkin'],
+  ['鳳梨蝦球', 8, (k) => has(k, 'pineapple', 'shrimp'), '辦桌必點，美乃滋自備', '辦桌的炸物，酸酸甜甜還有美乃滋', 'pineapple shrimp'],
+  ['義式偷渡', 7, (k) => has(k, 'tomato', 'cheese'), '番茄加起司，差一張餅皮', '披薩少了餅皮，剩下這兩樣', 'tomato cheese'],
+  ['火鍋料大滿貫', 7, (k) => some(k, 4, 'gongwan', 'eggdump', 'kani', 'naruto', 'octodog'), '冷凍櫃整排被掃光', '冷凍櫃的丸子餃子，湊四種', 'gongwan eggdump kani naruto'],
+  ['巷口關東煮', 7, (k, b) => b === 1 && has(k, 'daikon') && some(k, 1, 'naruto', 'ricecake', 'udon'), '便利商店聞了都想哭', '清清的湯底，便利商店冬天的味道', 'daikon naruto'],
+  ['濃到化不開', 6, (k, b) => (b === 3 || b === 5) && has(k, 'cheese'), '牛奶鍋加起司，湯匙會站', '白色的湯，再加一片會牽絲的', 'cheese'],
+  ['騰雲駕霧', 6, (k) => has(k, 'cloud'), '有人真的丟了一朵雲', '抬頭看看天上有什麼能丟', 'cloud'],
+  ['手搖飲分店', -5, (k) => has(k, 'boba', 'pudding'), '這鍋可以調甜度冰塊', '兩樣甜點，都要用吸管或湯匙', 'boba pudding'],
+  ['生化武器', -8, (k) => some(k, 2, 'stinky', 'durian', 'century'), '鄰居已經在群組裡問了', '三種很有味道的，湊兩種就夠了', 'stinky durian'],
+  ['資安事件', -7, (k) => has(k, 'usb'), '撿到的隨身碟不要亂插，也不要亂煮', '路邊撿到，千萬不要插電腦的那個', 'usb'],
+  ['光腳回家', -6, (k) => has(k, 'slipper'), '有人今天只穿一隻拖鞋', '台灣人的國民拖鞋', 'slipper'],
+  ['冰火九重天', -4, (k, b) => spicy(b) && has(k, 'icecream'), '霜淇淋在麻辣鍋裡活了 0.3 秒', '辣湯配最怕熱的甜點', 'icecream'],
+  ['香菜派對', 4, (k, _b, c) => c.cilantro >= 3, '討厭香菜的人已離席', '同一樣綠色的，丟三份', 'cilantro cilantro cilantro'],
   // 以下都要有隱藏食材才會出現，所以不會動到以前煮好的鍋
-  ['酸辣冬蔭功', 10, (k) => has(k, 'lime', 'shrimp'), '酸的辣的鮮的一次到齊'],
-  ['正港部隊鍋', 10, (k) => has(k, 'kimchi', 'spam', 'noodles'), '泡菜、午餐肉、泡麵，全員歸隊'],
-  ['起司拉絲大賽', 9, (k) => has(k, 'cheese', 'baguette'), '麵包掉進鍋裡的人負責洗碗'],
-  ['七上八下', 9, (k, b) => spicy(b) && has(k, 'tripe'), '毛肚在麻辣鍋裡涮得剛剛好'],
-  ['總鋪師出手', 8, (k) => has(k, 'lobster') && some(k, 1, 'beef', 'pork', 'chicken'), '有龍蝦有肉，紅包要包大一點'],
-  ['居酒屋第二攤', 7, (k) => has(k, 'takoyaki', 'sushi'), '說好只坐一下的'],
-  ['夜市收攤', 6, (k) => has(k, 'popchick', 'guabao'), '老闆把剩的全倒進來了'],
-  ['賞月火鍋', 6, (k) => has(k, 'moon') && some(k, 1, 'egg', 'cloud'), '月亮掉進鍋裡，大家都在等它熟'],
-  ['縱深防禦', 6, (k) => has(k, 'firewall', 'usb'), '先撿隨身碟，再補防火牆'],
-  ['甜到牙醫報警', -5, (k) => has(k, 'choco') && some(k, 1, 'pudding', 'boba', 'gummy', 'icecream'), '這鍋可以直接刷牙'],
-  ['消防演練', -6, (k) => has(k, 'extinguisher'), '火滅了，湯也沒了'],
+  ['酸辣冬蔭功', 10, (k) => has(k, 'lime', 'shrimp'), '酸的辣的鮮的一次到齊', '泰國的酸，配海裡的鮮', 'lime shrimp'],
+  ['正港部隊鍋', 10, (k) => has(k, 'kimchi', 'spam', 'noodles'), '泡菜、午餐肉、泡麵，全員歸隊', '韓國醃菜、罐頭肉和一包泡麵', 'kimchi spam noodles'],
+  ['起司拉絲大賽', 9, (k) => has(k, 'cheese', 'baguette'), '麵包掉進鍋裡的人負責洗碗', '瑞士人的吃法，用長棍去沾', 'cheese baguette'],
+  ['七上八下', 9, (k, b) => spicy(b) && has(k, 'tripe'), '毛肚在麻辣鍋裡涮得剛剛好', '辣湯裡只涮幾秒的內臟', 'tripe'],
+  ['總鋪師出手', 8, (k) => has(k, 'lobster') && some(k, 1, 'beef', 'pork', 'chicken'), '有龍蝦有肉，紅包要包大一點', '喜宴的大菜，再配一種肉', 'lobster beef'],
+  ['居酒屋第二攤', 7, (k) => has(k, 'takoyaki', 'sushi'), '說好只坐一下的', '大阪的丸子，配一貫握的', 'takoyaki sushi'],
+  ['夜市收攤', 6, (k) => has(k, 'popchick', 'guabao'), '老闆把剩的全倒進來了', '台式漢堡，加一包炸的', 'popchick guabao'],
+  ['賞月火鍋', 6, (k) => has(k, 'moon') && some(k, 1, 'egg', 'cloud'), '月亮掉進鍋裡，大家都在等它熟', '天上圓圓的，配一顆蛋或一朵雲', 'moon egg'],
+  ['縱深防禦', 6, (k) => has(k, 'firewall', 'usb'), '先撿隨身碟，再補防火牆', '撿到危險的東西，記得蓋一道牆', 'firewall usb'],
+  ['甜到牙醫報警', -5, (k) => has(k, 'choco') && some(k, 1, 'pudding', 'boba', 'gummy', 'icecream'), '這鍋可以直接刷牙', '苦甜苦甜的磚塊，再配一樣甜點', 'choco pudding'],
+  ['消防演練', -6, (k) => has(k, 'extinguisher'), '火滅了，湯也沒了', '公共場所牆角的紅色罐子', 'extinguisher'],
 ];
+export const DISHES = COMBOS.map(([name, pts, , text, hint, art]) => ({ name, pts, text, hint, art: art.split(' ').map((k) => FOODS.find((f) => f.key === k)) }));
 const LOVES = [ // 湯底合拍的食材 / 不合的食材
   ['duckblood tofu beef stinky chili udon enoki tripe pandabun kimchi', 'pudding icecream pineapple salmon choco sushi'],
   ['salmon clam shrimp daikon udon shiitake naruto crab lobster takoyaki', 'boba durian chili choco kimchi'],
@@ -61,7 +63,7 @@ const LOVES = [ // 湯底合拍的食材 / 不合的食材
   ['beef tofu enoki shrimp eggdump gongwan tripe', 'durian pudding choco'],
 ].map((r) => r.map((s) => new Set(s.split(' '))));
 const clamp = (n) => Math.max(0, Math.min(100, Math.round(n)));
-const rng = (hexSeed) => { let s = 2166136261; for (const c of hexSeed) s = Math.imul(s ^ c.charCodeAt(0), 16777619); return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+export const rng = (hexSeed) => { let s = 2166136261; for (const c of hexSeed) s = Math.imul(s ^ c.charCodeAt(0), 16777619); return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
 /* pot: { base, people:[{name, items, time}], seed, end } → 分數、組合、評語 */
 export function autoJudge(pot, who = 0) {

@@ -26,7 +26,13 @@ export const BADGES = [
   { id: 'blind', name: '盲丟勇者', how: '參加一鍋盲丟', food: MYSTERY, mood: 'idle' },
   { id: 'night', name: '宵夜場', how: '半夜 12 點到 5 點之間丟料', ...art('noodles', 'dizzy') },
   { id: 'stir', name: '人體攪拌機', how: '一次攪暈 8 樣料', ...art('octodog', 'dizzy') },
-  { id: 'collect', name: '冷凍櫃管理員', how: '丟過 20 種不同的料', goal: 20, ...art('eggdump', 'love') },
+  { id: 'collect', name: '冷凍櫃管理員', how: '丟過 20 種不同的料', goal: 20, of: 'tried', ...art('eggdump', 'love') },
+  { id: 'daily', name: '準時開伙', how: '煮完一次今日菜單', ...art('chicken', 'love') },
+  { id: 'star3', name: '主廚推薦', how: '今日菜單拿到三顆星', ...art('salmon', 'love') },
+  { id: 'streak', name: '天天開伙', how: '連續 3 天煮今日菜單', ...art('ricestick', 'bath') },
+  { id: 'gourmet', name: '試菜員', how: '收集 10 道隱藏菜', goal: 10, of: 'dishes', ...art('naruto', 'love') },
+  { id: 'feast', name: '滿漢全席', how: '收集 20 道隱藏菜', goal: 20, of: 'dishes', ...art('pumpkin', 'love') },
+  { id: 'scan', name: '當面甩鍋', how: '拿 QR Code 給旁邊的人掃', ...art('squid', 'shock') },
 ];
 /* 獎勵：桌面風格和隱藏食材各自寫著要哪個成就(need)，這裡反查 */
 export const giftOf = (b) => ({ looks: LOOKS.filter((l) => l.need === b.id), foods: FOODS.filter((f) => f.need === b.id) });
@@ -56,6 +62,12 @@ export function onToss(items, { host, pub, blind, base, hour = new Date().getHou
   if (items.length >= 3 && items.every((i) => i.f !== 255 && FOODS[i.f].cat === 'dark')) ids.push('dark');
   unlock(...ids);
 }
+/* 隱藏菜圖鑑：回傳這次第一次湊到的菜名 */
+export const dishes = () => read('dishes', []);
+export function learn(combos) {
+  const old = dishes(), fresh = combos.map((c) => c.name).filter((n) => !old.includes(n)); if (!fresh.length) return fresh;
+  write('dishes', [...old, ...fresh]); const n = old.length + fresh.length; unlock(...[n >= 10 && 'gourmet', n >= 20 && 'feast'].filter(Boolean)); return fresh;
+}
 /* 開鍋結果：只有自己也丟過料的鍋才算 */
 export function onVerdict(r, people, mine, minutes) {
   const me = people.map((p, i) => (mine.includes(p.id) ? i : -1)).filter((i) => i >= 0); if (!me.length) return;
@@ -65,4 +77,4 @@ export function onVerdict(r, people, mine, minutes) {
   unlock(...ids);
 }
 export const badgeSvg = (b) => foodSvg(b.food, b.mood);
-export const badgesHtml = () => `<ul class="badges">${BADGES.map((b) => { const ok = got.has(b.id), n = b.goal && !ok ? `（${read('tried', []).length}/${b.goal}）` : '', gift = giftText(b); return `<li class="${ok ? 'got' : ''}"><span class="sticker">${badgeSvg(b)}</span><b>${b.name}</b><small>${ok ? '已解鎖' : b.how + n}</small>${gift ? `<small class="gift">${ok ? '拿到' : '送'} ${gift}</small>` : ''}</li>`; }).join('')}</ul>`;
+export const badgesHtml = () => `<ul class="badges">${BADGES.map((b) => { const ok = got.has(b.id), n = b.goal && !ok ? `（${read(b.of, []).length}/${b.goal}）` : '', gift = giftText(b); return `<li class="${ok ? 'got' : ''}"><span class="sticker">${badgeSvg(b)}</span><b>${b.name}</b><small>${ok ? '已解鎖' : b.how + n}</small>${gift ? `<small class="gift">${ok ? '拿到' : '送'} ${gift}</small>` : ''}</li>`; }).join('')}</ul>`;
