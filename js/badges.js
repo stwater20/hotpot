@@ -33,6 +33,8 @@ export const BADGES = [
   { id: 'gourmet', name: '試菜員', how: '收集 10 道隱藏菜', goal: 10, of: 'dishes', ...art('naruto', 'love') },
   { id: 'feast', name: '滿漢全席', how: '收集 20 道隱藏菜', goal: 20, of: 'dishes', ...art('pumpkin', 'love') },
   { id: 'scan', name: '當面甩鍋', how: '拿 QR Code 給旁邊的人掃', ...art('squid', 'shock') },
+  { id: 'abyss', name: '後果自負', how: '煮完一鍋黑暗鍋', ...art('icecream', 'dizzy') },
+  { id: 'demon', name: '魔王認證', how: '黑暗鍋拿到 88 分以上', ...art('duck', 'love') },
 ];
 /* 獎勵：桌面風格和隱藏食材各自寫著要哪個成就(need)，這裡反查 */
 export const giftOf = (b) => ({ looks: LOOKS.filter((l) => l.need === b.id), foods: FOODS.filter((f) => f.need === b.id) });
@@ -69,11 +71,11 @@ export function learn(combos) {
   write('dishes', [...old, ...fresh]); const n = old.length + fresh.length; unlock(...[n >= 10 && 'gourmet', n >= 20 && 'feast'].filter(Boolean)); return fresh;
 }
 /* 開鍋結果：只有自己也丟過料的鍋才算 */
-export function onVerdict(r, people, mine, minutes) {
+export function onVerdict(r, people, mine, minutes, dark = false) {
   const me = people.map((p, i) => (mine.includes(p.id) ? i : -1)).filter((i) => i >= 0); if (!me.length) return;
   const ids = []; if (me.includes(r.mvp?.k)) ids.push('mvp'); if (me.includes(r.culprit?.k)) ids.push('culprit');
   if (r.score >= 88) ids.push('god'); if (r.score < 40) ids.push('crash'); if (r.combos.some((c) => c.pts > 0)) ids.push('combo');
-  if (people.length >= 8) ids.push('crowd'); if (minutes >= 1440) ids.push('aged');
+  if (people.length >= 8) ids.push('crowd'); if (minutes >= 1440) ids.push('aged'); if (dark) ids.push('abyss'); if (r.dark && r.score >= 88) ids.push('demon');
   unlock(...ids);
 }
 export const badgeSvg = (b) => foodSvg(b.food, b.mood);

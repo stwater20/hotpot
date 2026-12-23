@@ -1,8 +1,8 @@
 import * as C from './chain.js';
 import { FOODS, MENU, SECRET, CATS, BAG, foodOf, nameOf, foodSvg } from './foods.js';
-import { LOOKS, lookOf, lookSvg } from './looks.js';
+import { LOOKS, DARK, lookOf, lookSvg } from './looks.js';
 import { Scene, BASES } from './scene.js';
-import { JUDGES, HUMAN_ART, DIMS, DISHES, autoJudge, verdictOf, tierOf, span } from './judge.js';
+import { JUDGES, DEMON, HUMAN_ART, dimsOf, DISHES, autoJudge, verdictOf, tierOf, span } from './judge.js';
 import { dailyOf, judgeDaily, dailyPot, bestOf, starsOf, streakOf, ROUNDS, EACH, TRIES, ROUND_NAMES } from './daily.js';
 import { qrSvg } from './qr.js';
 import { drawPoster } from './poster.js';
@@ -50,7 +50,8 @@ const listNames = (p) => p.items.map(nameOf).join('、');
 function show(view, html) { app.className = `is-${view}`; panel.innerHTML = html; over.innerHTML = ''; zoom(); if (small.matches) scrollTo(0, 0); }
 const small = matchMedia('(max-width: 860px)'), zoom = () => scene.zoom(small.matches && app.classList.contains('is-toss'));
 small.addEventListener('change', zoom);
-const metaHtml = (v) => `<div class="meta"><span>桌號 ${v.code}</span><span>${BASES[v.base].name}</span><span>${v.people.length}/${Math.max(v.seats, v.people.length)} 人</span><span>每人 ${v.per} 樣</span>${v.blind ? '<span>盲丟</span>' : ''}</div>`;
+const isDark = (v) => v?.look === DARK;
+const metaHtml = (v) => `<div class="meta"><span>桌號 ${v.code}</span><span>${BASES[v.base].name}</span><span>${v.people.length}/${Math.max(v.seats, v.people.length)} 人</span><span>每人 ${v.per} 樣</span>${isDark(v) ? '<span>黑暗鍋</span>' : ''}${v.blind ? '<span>盲丟</span>' : ''}</div>`;
 const NEIGHBORS = [['麵', '半夜四點牛肉麵', 'beef-noodle-4am'], ['蛋', '資安威脅扭蛋機', 'gacha-sho'], ['火', '火車駕駛模擬', 'train'], ['跳', '計程車跳表估算', 'taxi']];
 const adsHtml = (title, place) => `<aside class="ads"><h3>${title}</h3><ul>${NEIGHBORS.map(([s, n, h]) => `<li><a href="https://${h}.sectools.tw/?utm_source=hotpot&utm_medium=referral&utm_campaign=${place}" target="_blank" rel="noopener"><i aria-hidden="true">${s}</i><span>${n}</span></a></li>`).join('')}</ul><a class="all" href="https://sectools.tw/tools/?utm_source=hotpot&utm_medium=referral&utm_campaign=${place}" target="_blank" rel="noopener">看 SecTools.tw 全部作品</a></aside>`;
 
@@ -59,10 +60,10 @@ const adsHtml = (title, place) => `<aside class="ads"><h3>${title}</h3><ul>${NEI
 const lineUrl = (text) => (touch ? `https://line.me/R/share?text=${encodeURIComponent(text)}` : `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(text.split('\n').at(-1))}&text=${encodeURIComponent(text.split('\n')[0])}`);
 const linkBtn = (href, label) => `<a class="btn" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
 function socialHtml(v, r, pub) {
-  const home = `${location.origin}/${S.card.text ? '#daily' : ''}`, enc = encodeURIComponent, text = S.card.text ?? `我們煮了一鍋「${v.name}」，${r.score} 分，${tierOf(r.score).name}。\n${r.judge}：「${r.say[0]}」\n\n換你來甩鍋 👉`;
+  const home = `${location.origin}/${S.card.text ? '#daily' : ''}`, enc = encodeURIComponent, text = S.card.text ?? `我們煮了一鍋${isDark(v) ? '黑暗鍋' : ''}「${v.name}」，${r.score} 分，${tierOf(r.score, r.dark).name}。\n${r.judge}：「${r.say[0]}」\n\n換你來甩鍋 👉`;
   return `<div><h3>分享到</h3><div class="social">${linkBtn(lineUrl(pub ? `${S.card.text ? text.split('\n').slice(0, 2).join(' ') : text.split('\n')[0]}\n${home}` : finalText()), 'LINE')}${linkBtn(`https://www.facebook.com/sharer/sharer.php?u=${enc(home)}`, 'Facebook')}${linkBtn(`https://www.threads.net/intent/post?text=${enc(`${text} ${home}`)}`, 'Threads')}${linkBtn(`https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(home)}`, 'X')}</div><p class="hint">${pub ? '分享只帶分數和網站網址' : 'LINE 會帶上整鍋的連結，其他平台只帶分數和網站網址，不會公開暱稱'}。貼文記得附上存好的圖片。</p></div>`;
 }
-const finalText = () => { const { v, r } = S.card; return `🍲「${v.name}」開鍋！${r.score} 分，${tierOf(r.score).name}。${r.judge}：「${r.say[0]}」\n${urlOf(memo(v.id).code)}`; };
+const finalText = () => { const { v, r } = S.card; return `🍲「${v.name}」開鍋！${r.score} 分，${tierOf(r.score, r.dark).name}。${r.judge}：「${r.say[0]}」\n${urlOf(memo(v.id).code)}`; };
 
 /* ---------- 桌面風格：達成成就才換得到，選了哪個記在這台裝置 ---------- */
 const myLook = () => { const i = store.read('look', 0); return LOOKS[i] && open(LOOKS[i]) ? i : 0; };
@@ -156,6 +157,7 @@ async function route() {
   const h = location.hash.slice(1);
   if (!h) return home();
   if (h === 'new') return create();
+  if (h === 'dark') return create(true);
   if (h === 'badges') return trophies();
   if (h === 'dishes') return cookbook();
   if (h === 'daily') return daily();
@@ -206,6 +208,7 @@ function home() {
       <li>${food(FOODS[34], 'love')}<span><b>掀鍋蓋。</b>找真人來評，或請阿嬤、密探、隔壁的貓試吃，選出 MVP 和背鍋俠。</span></li>
       <li>${food(FOODS.find((f) => f.key === 'pandabun'), 'bath')}<span><b>解鎖各國桌面。</b>達成成就就能換上壽喜燒、部隊鍋、冬蔭等 ${LOOKS.length} 種風格，還送 ${SECRET.length} 樣隱藏食材。<a href="#badges" data-act="badges">看成就</a></span></li>
       <li>${food(FOODS.find((f) => f.key === 'duckblood'), 'love')}<span><b>湊隱藏菜。</b>${DISHES.length} 道菜等你湊出來，已經找到 ${dishes().length} 道。<a href="#dishes" data-act="dishes">翻圖鑑</a></span></li>
+      <li>${food(FOODS.find((f) => f.key === 'durian'), 'love')}<span><b>挑戰黑暗鍋。</b>藍白拖、榴槤、霜淇淋盡量丟，由深夜大魔王評分，越離譜分數越高。<a href="#dark" data-act="dark">開一鍋黑暗的</a></span></li>
     </ol>
     ${recent.length ? `<div><h3>你參加過的鍋</h3><ul class="recent">${recent.map((r) => `<li><a href="#${esc(r.code)}"><b>${esc(r.name)}</b><span>${r.sealed ? '已開鍋' : `${r.n}/${r.seats} 人`}</span></a></li>`).join('')}</ul></div>` : ''}
     ${mergeHtml('有人傳連結給你？')}
@@ -226,25 +229,28 @@ async function mergePasted() {
 
 /* ---------- 開新鍋 ---------- */
 const POT_NAMES = ['週五加班鍋', '發薪日痛快鍋', '颱風天宅家鍋', '不想煮飯鍋', '專案上線鍋', '減肥前最後一鍋', '房東漲價鍋', '前任結婚鍋', '月底吃土鍋', '跨年暖胃鍋'];
-function create() {
-  const st = { base: 0, seats: 6, look: myLook() };
+const DARK_NAMES = ['後果自負鍋', '友情考驗鍋', '冰箱清倉鍋', '先不要問鍋', '明天請假鍋', '胃藥贊助鍋', '深夜失控鍋', '誰帶拖鞋鍋'];
+const potName = (dark, not) => { const a = (dark ? DARK_NAMES : POT_NAMES).filter((n) => n !== not); return a[Math.floor(Math.random() * a.length)]; };
+function create(dark = false) {
+  const st = { base: 0, seats: 6, look: myLook(), dark };
   show('create', `<form class="slip stack" data-form="create">
     <h1>開一鍋新的</h1>
-    <div class="f"><label for="pn">這鍋叫什麼</label><div class="with"><input id="pn" type="text" name="pot" maxlength="${C.LIMIT.pot}" value="${POT_NAMES[Math.floor(Math.random() * POT_NAMES.length)]}" autocomplete="off"><button type="button" class="btn" data-act="potname">換一個</button></div></div>
+    <div class="f"><label for="pn">這鍋叫什麼</label><div class="with"><input id="pn" type="text" name="pot" maxlength="${C.LIMIT.pot}" value="${potName(dark)}" autocomplete="off"><button type="button" class="btn" data-act="potname">換一個</button></div></div>
+    <label class="sw"><span><b>黑暗鍋</b><small>每人最多放一樣正常的料，其他都要是黑暗料理。深夜大魔王來評分，越離譜分數越高。</small></span><input type="checkbox" name="dark" ${dark ? 'checked' : ''}><i aria-hidden="true"></i></label>
     <div class="f" id="lb">湯底<fieldset class="pots" aria-labelledby="lb">${BASES.map((b, i) => `<label><input type="radio" name="base" value="${i}" ${i ? '' : 'checked'}>${miniPot(b)}${b.name}<small>${b.desc}</small></label>`).join('')}</fieldset></div>
-    <div class="f">桌面風格${looksHtml(st.look)}</div>
+    <div class="f" id="fl" ${dark ? 'hidden' : ''}>桌面風格${looksHtml(st.look)}</div>
     <div class="f">預計幾個人<div class="step"><button type="button" data-act="less" aria-label="少一個人">−</button><output id="seats">6 人</output><button type="button" data-act="more" aria-label="多一個人">+</button></div></div>
     <div class="f" id="lp">每人丟幾樣<fieldset class="seg" aria-labelledby="lp">${[3, 5, 8].map((n) => `<label><input type="radio" name="per" value="${n}" ${n === 5 ? 'checked' : ''}>${n} 樣</label>`).join('')}</fieldset></div>
     <label class="sw"><span><b>盲丟</b><small>開鍋前看不到別人丟了什麼，驚喜和驚嚇都留到最後。</small></span><input type="checkbox" name="blind"><i aria-hidden="true"></i></label>
     <button class="btn red big wide">點火，我先丟</button>
   </form>`);
-  const draw = () => scene.set({ base: st.base, look: st.look, seats: st.seats, people: [], next: 0, lid: false });
+  const draw = () => scene.set({ base: st.base, look: st.dark ? DARK : st.look, seats: st.seats, people: [], next: 0, lid: false });
   S.redraw = null; S.draft = st; st.draw = draw; draw();
 }
 const miniPot = (b) => `<svg viewBox="0 0 80 56" width="70" aria-hidden="true"><g stroke="#3A1F2B" stroke-width="4"><path d="M6 26H1M74 26H79" stroke-linecap="round"/><ellipse cx="40" cy="28" rx="34" ry="23" fill="#C9D4DC"/><ellipse cx="40" cy="26" rx="26" ry="16" fill="${b.soup}" stroke-width="3"/>${b.soup2 ? `<path d="M40 10A26 16 0 0 1 40 42C32 36 48 18 40 10Z" fill="${b.soup2}" stroke-width="3"/>` : ''}</g></svg>`;
 async function submitCreate(form) {
   const d = new FormData(form), name = C.clean(d.get('pot'), C.LIMIT.pot) || '無名火鍋';
-  await setPot(await C.createPot({ name, base: +d.get('base'), seats: S.draft.seats, per: +d.get('per'), blind: d.has('blind'), look: S.draft.look }));
+  await setPot(await C.createPot({ name, base: +d.get('base'), seats: S.draft.seats, per: +d.get('per'), blind: d.has('blind'), look: d.has('dark') ? DARK : S.draft.look }));
   S.name = store.read('name', ''); tossing();
 }
 
@@ -257,7 +263,8 @@ const foodBtn = (i) => {
   return `<button type="button" data-act="pick" data-v="${i}">${food(f)}<span>${label}</span><span class="ck">${COOK[f.cook]}</span>${tally(S.picks.filter((p) => p.f === i).length)}</button>`;
 };
 function menuHtml(pub) {
-  const tabs = [...CATS, { id: 'secret', name: '隱藏' }, ...(pub ? [] : [{ id: 'own', name: '自帶' }])];
+  const cats = !pub && isDark(S.v) ? [...CATS].sort((a, b) => (b.id === 'dark') - (a.id === 'dark')) : CATS; // 黑暗鍋把黑暗料理放最前面
+  const tabs = [...cats, { id: 'secret', name: '隱藏' }, ...(pub ? [] : [{ id: 'own', name: '自帶' }])];
   const body = S.cat === 'own'
     ? `<div class="stack"><p>菜單上沒有的，自己帶。會裝在福袋裡插一支小旗子。</p><div class="with"><input id="own" type="text" maxlength="${C.LIMIT.custom}" placeholder="例如：阿嬤滷蛋" aria-label="自己帶的料，最多 ${C.LIMIT.custom} 個字" autocomplete="off"><button type="button" class="btn yel" data-act="own">丟</button></div></div>`
     : `<div class="menu">${(S.cat === 'secret' ? [...SECRET].sort((a, b) => open(FOODS[b]) - open(FOODS[a])) : MENU.filter((i) => FOODS[i].cat === S.cat)).map(foodBtn).join('')}</div>`;
@@ -266,9 +273,10 @@ function menuHtml(pub) {
 const platesHtml = (per) => `<div class="plates" aria-label="你夾了 ${S.picks.length} 樣，最多 ${per} 樣">${Array.from({ length: per }, (_, i) => (S.picks[i] ? `<button type="button" data-act="unpick" data-v="${i}" aria-label="把${esc(nameOf(S.picks[i]))}撈起來" title="撈起來">${foodSvg(foodOf(S.picks[i]))}</button>` : '<span></span>')).join('')}</div>`;
 function tossing(extra = false) {
   const v = S.v, last = v.people.at(-1), k = v.people.length;
-  S.per = v.per; S.isPub = false; S.picks = []; if (S.cat === 'own') S.cat = 'meat';
+  S.per = v.per; S.isPub = false; S.picks = []; const dark = isDark(v); if (dark) S.cat = 'dark'; else if (S.cat === 'own') S.cat = 'meat';
   S.name = extra ? '' : S.name || store.read('name', ''); S.note = '';
-  const tip = k === 0 ? '你是第一棒，玉米、蘿蔔這種耐煮的現在丟最好。' : k >= v.seats - 1 ? '快開鍋了，現在丟肉片、青菜這種秒熟的剛剛好。' : '';
+  const tip = dark ? `正常的料最多一樣，自帶的不算。${k === 0 ? '第一棒適合丟藍白拖、小鴨這種耐煮的。' : k >= v.seats - 1 ? '快開鍋了，霜淇淋、布丁這種秒熟的剛剛好。' : ''}`
+    : k === 0 ? '你是第一棒，玉米、蘿蔔這種耐煮的現在丟最好。' : k >= v.seats - 1 ? '快開鍋了，現在丟肉片、青菜這種秒熟的剛剛好。' : '';
   show('toss', `<form class="slip" data-form="toss">${metaHtml(v)}
     ${last ? `<div class="quote"><b>${esc(last.name)}把鍋甩給你了</b><span>${last.note ? `「${esc(last.note)}」` : v.blind ? '丟了什麼？開鍋才知道。' : esc(listNames(last))}</span></div>` : `<h2 class="lit">「${esc(v.name)}」點火了</h2>`}
     ${tip ? `<p class="hint tip">${tip}</p>` : ''}
@@ -289,9 +297,11 @@ function drawToss() {
   const people = [...base.people]; if (S.picks.length) people.push({ id: 'me', name: S.daily ? ROUND_NAMES[S.daily.round] : S.isPub ? aliasOf(S.alias) : C.clean(S.name, C.LIMIT.name) || '你', items: S.picks, mood: 'love' });
   scene.set({ ...base, people, next: base.people.length, lid: false, focus: S.focus });
 }
+const isPlain = (it) => foodOf(it).cat !== 'dark';
 const WORDS = ['噗通', '咚', '啪唰', '撲通', '咕嚕'];
 async function pick(it, from) {
   if (S.picks.length >= S.per) { shake($('.plates')); return toast(`${S.daily ? '一輪' : '一個人'}最多 ${S.per} 樣，點盤子可以撈起來換`); }
+  if (S.v && isDark(S.v) && isPlain(it) && S.picks.some(isPlain)) { shake($('.plates')); return toast('黑暗鍋每人最多一樣正常的料，其他從「黑暗」挑'); }
   it.u = 'u' + ++S.uid; S.picks.push(it); S.focus = null;
   paintMenu(); $('#plates').innerHTML = platesHtml(S.per); const m = $('#menu');
   if (it.f !== 255) m.querySelector(`[data-act=pick][data-v="${it.f}"]`)?.focus({ preventScroll: true });
@@ -322,7 +332,7 @@ async function submitToss(form) {
 }
 
 /* ---------- 傳給下一位 ---------- */
-function shareText() { const v = S.v; return `🍲「${v.name}」鍋甩給你了！${v.people.map((p) => p.name).join('、')}已經下鍋（${v.people.length}/${Math.max(v.seats, v.people.length)}）\n${urlOf(memo(v.id).code)}`; }
+function shareText() { const v = S.v; return `🍲「${v.name}」${isDark(v) ? '黑暗' : ''}鍋甩給你了！${v.people.map((p) => p.name).join('、')}已經下鍋（${v.people.length}/${Math.max(v.seats, v.people.length)}）\n${urlOf(memo(v.id).code)}`; }
 function showQr() { // 只放網址本體，省掉 LINE 用的參數，格子會大一點
   const svg = qrSvg(`${location.origin}${location.pathname}#${memo(S.v.id).code}`), el = $('#qr');
   if (!svg) return toast('料太多，QR Code 裝不下了，請改傳連結');
@@ -349,9 +359,9 @@ const whoHtml = (people, tag = () => '') => `<ul class="who">${people.map((p, i)
 
 /* ---------- 開鍋 ---------- */
 function opening() {
-  S.who = 0;
+  const dark = isDark(S.v), js = JUDGES.map((j, i) => [j, i]).filter(([j]) => dark || !j.dark).sort((a, b) => !!b[0].dark - !!a[0].dark); S.who = js[0][1];
   show('open', `<div class="slip stack"><h1>誰來試吃？</h1><p>選好就蓋上鍋蓋，之後不能再加料。</p>
-    <div class="judges">${JUDGES.map((j, i) => `<button type="button" data-act="who" data-v="${i}" aria-pressed="${i === 0}">${j.art}${j.name}<small>${j.tag}</small></button>`).join('')}<button type="button" data-act="who" data-v="255" aria-pressed="false">${HUMAN_ART}真人評審<small>傳連結給他打分數</small></button></div>
+    <div class="judges">${js.map(([j, i]) => `<button type="button" data-act="who" data-v="${i}" class="${j.dark ? 'boss' : ''}" aria-pressed="${i === S.who}">${j.art}${j.name}<small>${j.tag}</small></button>`).join('')}<button type="button" data-act="who" data-v="255" aria-pressed="false">${HUMAN_ART}真人評審<small>傳連結給他打分數</small></button></div>
     <button class="btn red big wide" data-act="seal">開鍋</button><button class="link" data-act="back">再等一下</button></div>`);
 }
 async function seal() {
@@ -365,9 +375,9 @@ function judging() {
   const text = `🍲「${v.name}」煮好了，${v.people.map((p) => p.name).join('、')}請你當評審！\n${urlOf(memo(v.id).code)}`;
   S.invite = text;
   const opts = (none) => `<option value="255">${none}</option>${v.people.map((p, k) => `<option value="${k}">${esc(p.name)}</option>`).join('')}`;
-  show('judge', `${i ? `<div class="slip stack"><h1>等評審來試吃</h1><p>把連結傳給你信得過的嘴巴。</p><button class="btn red big wide" data-act="invite">${touch && navigator.share ? '傳給評審' : '複製連結，傳給評審'}</button><button class="btn wide" data-act="sub">評審跑了，請阿嬤代打</button></div>` : ''}
+  show('judge', `${i ? `<div class="slip stack"><h1>等評審來試吃</h1><p>把連結傳給你信得過的嘴巴。</p><button class="btn red big wide" data-act="invite">${touch && navigator.share ? '傳給評審' : '複製連結，傳給評審'}</button><button class="btn wide" data-act="sub">評審跑了，請${JUDGES[isDark(v) ? DEMON : 0].name}代打</button></div>` : ''}
   <form class="slip stack" data-form="judge">${metaHtml(v)}<h2>${i ? '或是你自己來評' : `${esc(v.open.name || '主揪')}請你當評審`}</h2>${i ? '' : '<p>拿筷子攪一攪，點碗可以看每個人丟了什麼，然後老實說。</p>'}
-    <div class="rate">${DIMS.map((d) => `<label>${d.name}<input type="range" name="${d.id}" min="0" max="10" value="5"><output>5</output></label>`).join('')}</div>
+    <div class="rate">${dimsOf(isDark(v)).map((d) => `<label>${d.name}<input type="range" name="${d.id}" min="0" max="10" value="5"><output>5</output></label>`).join('')}</div>
     <div class="row"><label class="f">最佳貢獻<select name="mvp">${opts('大家都不錯')}</select></label><label class="f">背鍋俠<select name="culprit">${opts('放大家一馬')}</select></label></div>
     <label class="f">評語<textarea name="comment" maxlength="${C.LIMIT.comment}" placeholder="湯頭可以，人不行。"></textarea></label>
     <label class="f">評審大名<input type="text" name="name" maxlength="${C.LIMIT.name + 2}" value="${esc(i ? store.read('name', '') : '')}" autocomplete="nickname"></label>
@@ -378,7 +388,7 @@ function judging() {
 async function submitJudge(form) {
   const f = form.elements, name = C.clean(f.name.value, C.LIMIT.name);
   if (!name) { shake(f.name); f.name.focus(); return toast('評審要具名，敢評敢當'); }
-  await setPot((await C.judgePot(S.pot, { name, judge: C.HUMAN, scores: DIMS.map((d) => +f[d.id].value), mvp: +f.mvp.value, culprit: +f.culprit.value, comment: f.comment.value })).pot);
+  await setPot((await C.judgePot(S.pot, { name, judge: C.HUMAN, scores: dimsOf(isDark(S.v)).map((d) => +f[d.id].value), mvp: +f.mvp.value, culprit: +f.culprit.value, comment: f.comment.value })).pot);
   unlock('judge'); final(true);
 }
 
@@ -391,7 +401,7 @@ const potModel = (v, r) => { const moods = {}; const mark = (x, mood) => x && v.
 function reveal({ v, r, seen, onSeen, pub, html, done }) {
   const m = potModel(v, r); S.card = { v, r, pub }; S.redraw = () => scene.set({ ...m, lid: false, focus: S.focus });
   const mine = pub ? [S.pubMine] : memo(v.id).mine;
-  const card = () => { const fresh = html || v.people.some((p) => mine.includes(p.id)) ? learn(r.combos) : []; show('final', html ? html(fresh) : verdictHtml(v, r, pub, fresh)); S.redraw(); if (!seen) sfx('stamp'); onSeen?.(); if (done) return done(); onVerdict(r, v.people, mine, v.people.length ? (v.seal?.time ?? v.end) - v.people[0].time : 0); };
+  const card = () => { const fresh = html || v.people.some((p) => mine.includes(p.id)) ? learn(r.combos) : []; show('final', html ? html(fresh) : verdictHtml(v, r, pub, fresh)); S.redraw(); if (!seen) sfx('stamp'); onSeen?.(); if (done) return done(); onVerdict(r, v.people, mine, v.people.length ? (v.seal?.time ?? v.end) - v.people[0].time : 0, isDark(v)); };
   if (seen) return card();
   show('lid', `<div class="slip stack">${pub ? '' : metaHtml(v)}<h1>「${esc(v.name)}」煮好了</h1><p>${html ? '' : `${v.people.map((p) => esc(p.name)).join('、')}一起煮的。`}${esc(r.judge)}已經拿好筷子。</p><button class="btn red big wide" data-act="lift">掀鍋蓋</button></div>`);
   over.innerHTML = '<button class="lift" data-act="lift" aria-label="掀鍋蓋"></button>';
@@ -399,13 +409,13 @@ function reveal({ v, r, seen, onSeen, pub, html, done }) {
   S.lift = async () => { S.lift = null; over.innerHTML = ''; sfx('lid'); await scene.liftLid(); card(); };
 }
 const COLORS = ['#D9341F', '#F39A2D', '#5FA843', '#8E63C7'];
-const dimsHtml = (r) => `<dl class="dims">${DIMS.map((d, i) => `<div><dt>${d.name}</dt><i style="--v:${r.dims[d.id]}%;--c:${COLORS[i]}"></i><dd>${r.dims[d.id]}</dd></div>`).join('')}</dl>`;
+const dimsHtml = (r) => `<dl class="dims">${dimsOf(r.dark).map((d, i) => `<div><dt>${d.name}</dt><i style="--v:${r.dims[d.id]}%;--c:${COLORS[i]}"></i><dd>${r.dims[d.id]}</dd></div>`).join('')}</dl>`;
 const sayHtml = (r) => `<div class="say">${r.art}<div><h3>${esc(r.judge)}說</h3>${r.say.map((s) => `<p>${esc(s)}</p>`).join('')}</div></div>`;
 const comboHtml = (r, fresh) => (r.combos.length ? `<div class="stack" style="gap:8px"><h3>湊出來的菜</h3><ul class="combo">${r.combos.map((c) => `<li class="${c.pts < 0 ? 'neg' : ''}"><b>${c.name}</b><span>${c.text}${fresh.includes(c.name) ? '<em>新發現</em>' : ''}</span></li>`).join('')}</ul><a href="#dishes" data-act="dishes">隱藏菜圖鑑 ${dishes().length}/${DISHES.length}</a></div>` : '');
 function verdictHtml(v, r, pub, fresh) {
-  const t = tierOf(r.score), tag = (i) => (r.mvp?.k === i ? '<span class="chip mvp">MVP</span>' : r.culprit?.k === i ? '<span class="chip bad">背鍋俠</span>' : '');
+  const t = tierOf(r.score, r.dark), tag = (i) => (r.mvp?.k === i ? '<span class="chip mvp">MVP</span>' : r.culprit?.k === i ? '<span class="chip bad">背鍋俠</span>' : '');
   const early = v.people.length ? (v.seal?.time ?? v.end) - v.people[0].time : 0;
-  return `<div class="slip stack"><div class="meta"><span>桌號 ${v.code}</span><span>${BASES[v.base].name}</span><span>${v.people.length} 人合煮</span>${early > 0 ? `<span>燉了 ${span(early)}</span>` : ''}</div>
+  return `<div class="slip stack"><div class="meta"><span>桌號 ${v.code}</span><span>${BASES[v.base].name}</span><span>${v.people.length} 人合煮</span>${isDark(v) ? '<span>黑暗鍋</span>' : ''}${early > 0 ? `<span>燉了 ${span(early)}</span>` : ''}</div>
     <h2>「${esc(v.name)}」</h2>
     <div class="score"><div class="num">${r.score}<small>分</small></div><div class="stamp" style="color:${t.color}">${t.name}</div></div>
     ${dimsHtml(r)}${sayHtml(r)}${comboHtml(r, fresh)}
@@ -485,9 +495,9 @@ function broken(code, hash) {
 /* ---------- 事件 ---------- */
 const ACT = {
   daily: () => go('#daily'), dailybest: () => { scrollTo(0, 0); daily(); }, dailyagain: () => { scrollTo(0, 0); daily(true); }, sharedaily: () => send(`${S.card.text}\n${urlOf('daily')}`, '複製好了，貼給朋友比比看'), dishes: () => go('#dishes'), qr: showQr,
-  home: () => go(''), new: () => go('#new'), public: () => go('#public'), publicnow: () => go('#public'), yesterday: (b) => go('#public/' + b.dataset.v),
+  home: () => go(''), new: () => go('#new'), dark: () => go('#dark'), public: () => go('#public'), publicnow: () => go('#public'), yesterday: (b) => go('#public/' + b.dataset.v),
   sound: async () => { await setSound(!sound.on); syncSound(); }, merge: mergePasted,
-  potname: () => { const i = $('#pn'), rest = POT_NAMES.filter((n) => n !== i.value); i.value = rest[Math.floor(Math.random() * rest.length)]; },
+  potname: () => { const i = $('#pn'); i.value = potName(S.draft.dark, i.value); },
   less: () => seats(-1), more: () => seats(1),
   cat: (b) => { S.cat = b.dataset.v; paintMenu(true); const t = $(`#menu [data-act=cat][data-v="${S.cat}"]`); t.focus({ preventScroll: true }); t.scrollIntoView({ inline: 'nearest', block: 'nearest' }); },
   pick: (b) => { const f = +b.dataset.v, at = S.daily ? S.picks.findIndex((p) => p.f === f) : -1; if (at < 0) return pick({ f }, b.querySelector('svg').getBoundingClientRect()); S.picks.splice(at, 1); sfx('scoop'); drawToss(); }, // 冰箱裡每樣只有一份，再點一次就是撈起來
@@ -499,7 +509,7 @@ const ACT = {
   sharepublic: () => send(`🍲 今天的路人鍋是${BASES[baseOfDay(S.pub.day)].name}，還差幾個路人就開鍋，來丟一樣？\n${urlOf('public')}`, '複製好了，貼出去吧'),
   again: () => tossing(true), opening, back: () => passing(), seal,
   who: (b) => { S.who = +b.dataset.v; panel.querySelectorAll('[data-act=who]').forEach((x) => x.setAttribute('aria-pressed', x === b)); },
-  sub: async () => { await setPot((await C.judgePot(S.pot, { name: '', judge: 0 })).pot); final(); },
+  sub: async () => { await setPot((await C.judgePot(S.pot, { name: '', judge: isDark(S.v) ? DEMON : 0 })).pot); final(); },
   lift: () => S.lift?.(), poster: savePoster,
   appeal: () => { judging(); toast('把連結傳給評審，或你自己評'); },
   rescue: async () => { const p = C.unseal(S.lateFrom ?? S.pot); S.lateFrom = null; await setPot(p); passing(); toast('都撿回來了，可以重新開鍋'); },
@@ -513,6 +523,9 @@ document.addEventListener('input', (e) => {
   const t = e.target; if (t.name === 'name') S.name = t.value; if (t.name === 'note') S.note = t.value;
   if (t.type === 'range') t.nextElementSibling.value = t.value;
   if (t.name === 'base') { S.draft.base = +t.value; S.draft.draw(); }
+  if (t.name === 'dark') { // 名字沒改過才跟著換
+    S.draft.dark = t.checked; $('#fl').hidden = t.checked; const n = $('#pn'); if ([...POT_NAMES, ...DARK_NAMES].includes(n.value)) n.value = potName(t.checked); S.draft.draw();
+  }
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'own') { e.preventDefault(); ACT.own(e.target); } });
 const FORMS = { daily: submitDaily, create: submitCreate, toss: submitToss, judge: submitJudge, pubtoss: submitPublic };

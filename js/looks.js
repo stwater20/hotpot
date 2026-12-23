@@ -35,7 +35,13 @@ export const LOOKS = [
     pot: { body: '#E5483B', hi: '#FFB1A6', low: '#B42B20', inner: '#FFF1DC', handle: '#B97F48', stick: true },
     table: () => lace('#fff', 48, 21, 476) + disc(462, '#fff') + tile('lk-check', 56, 56, '<path d="M0 0H56V28H0ZM0 0H28V56H0Z" fill="#E8574A" opacity=".5"/>', 456) + disc(372, '#fff', 'opacity=".5"') },
 ];
-export const lookOf = (i) => LOOKS[i] ?? LOOKS[0];
+/* 黑暗鍋專用的桌面。連結裡的桌面編號是 31 就代表這是黑暗鍋，不能自己挑，也不會出現在路人鍋。 */
+export const DARK = 31;
+const eye = '<ellipse rx="19" ry="13" fill="#fff"/><circle r="7" fill="#3A1F2B" stroke="none"/>', spark = '<path d="M0-17L5-5L17 0L5 5L0 17L-5 5L-17 0L-5-5Z" fill="#A5E65A" stroke="none"/>';
+export const DARK_LOOK = { name: '大魔王的餐桌', floor: '#BDB0E3', seat: '#E3FFC2', soup: '#6FBF3F',
+  pot: { body: '#51485F', hi: '#B8ACD6', low: '#322B3E', inner: '#241F2E', handle: '#776A94' },
+  table: () => `<g fill="#6A4FA3" stroke="${INK}" stroke-width="5" stroke-linejoin="round">${ring(24, 466, () => '<path d="M-60 18C-52-6-30-10 0-34C30-10 52-6 60 18Z"/>')}</g>` + disc(462, '#44306B', `stroke="${INK}" stroke-width="4"`) + `<g stroke="${INK}" stroke-width="4">${ring(24, 424, (i) => (i % 2 ? spark : eye))}</g>` + line(392, '#A5E65A', 4, 'stroke-dasharray="4 16" stroke-linecap="round"') + disc(372, '#2E2049', 'opacity=".7"') };
+export const lookOf = (i) => (i === DARK ? DARK_LOOK : LOOKS[i] ?? LOOKS[0]);
 export const tableSvg = (l) => `<circle cx="506" cy="514" r="488" fill="${INK}" opacity=".16"/>${l.table()}`;
 export function potSvg({ pot: p }) {
   const loop = '<path d="M186 440C140 436 128 462 128 500S140 564 186 560L186 530C164 532 160 522 160 500S164 468 186 470Z"/>';

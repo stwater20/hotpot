@@ -2,8 +2,8 @@
 import { writeFileSync, readFileSync, readdirSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { FOODS, MENU, SECRET, CATS, foodSvg } from '../js/foods.js';
-import { LOOKS, lookSvg } from '../js/looks.js';
-import { JUDGES, DIMS, DISHES } from '../js/judge.js';
+import { LOOKS, DARK_LOOK, lookSvg } from '../js/looks.js';
+import { JUDGES, DEMON, DIMS, DARK_DIMS, DISHES } from '../js/judge.js';
 import { TRIES, ROUNDS, EACH, STARS, dailyOf } from '../js/daily.js';
 import { BADGES, badgeOf, giftText } from '../js/badges.js';
 const root = new URL('../', import.meta.url), SITE = 'https://hotpot.sectools.tw/', today = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10);
@@ -19,6 +19,7 @@ const FAQ = [
   ['兩個人同時丟料怎麼辦？', '不會蓋掉彼此。只要有人打開過兩個版本，鍋子就會自動併起來。也可以把聊天室裡的連結全部貼進「併鍋」，一次合好。'],
   ['可以偷改別人丟的料嗎？', '沒辦法不被發現。每一份料都有數位簽章，而且連著前一份，改掉任何一樣，封條就對不起來，頁面會直接說這鍋被動過手腳。不過暱稱是自己填的，網站無法確認對方是不是本人。'],
   ['路人鍋是什麼？', '每天一鍋的公開火鍋，台北時間半夜 12 點換新鍋，坐滿 8 個人就開鍋。暱稱用抽的，料只能從菜單挑。資料會公開放在 Nostr 中繼站，送出後不能刪除。'],
+  ['黑暗鍋跟一般的鍋差在哪裡？', '黑暗鍋每人最多放一樣正常的料，其他都要是黑暗料理，自己帶的料也算。評分改由深夜大魔王來，看的是膽識、火候、花樣和驚喜，越離譜分數越高。平常會扣分的隱藏菜，在這裡反而加分。'],
   ['評審真的有在吃嗎？', '自動評審照固定規則算分，同一鍋不管誰打開，分數和評語都一樣。想要真的嘴巴，開鍋時選「真人評審」，把連結傳給他就行。'],
   ['隱藏食材和各國桌面怎麼拿？', '達成指定的成就就會送。例如在牛奶鍋丟起司，會拿到瑞士起司鍋桌面、法棍和巧克力。自己一個人開鍋也能解鎖，不用等朋友。'],
   ['朋友沒解鎖，看得到我的桌面嗎？', '看得到。開鍋的人選的桌面會跟著連結走，大家看到的都一樣。別人丟的隱藏食材，沒解鎖的人也看得到，只是自己還不能丟。'],
@@ -31,7 +32,7 @@ const FOOD = Object.fromEntries(FOODS.map((f) => [f.key, f])), icon = (k, mood =
 const ABOUT = `<div class="slip">
 <section><h2>甩鍋大會是什麼</h2><p>甩鍋大會是免註冊、免下載的線上火鍋小遊戲。每個人輪流往同一鍋丟料，再把連結傳給下一位。人到齊就掀鍋蓋，由巷口阿嬤、米其淋密探、隔壁的貓或你指定的朋友打分數，選出 MVP 和背鍋俠。</p></section>
 <section><h2>三種玩法</h2><ul class="how">
-<li>${icon('beef')}<span><b>揪團鍋：跟朋友一起煮。</b>2 到 12 個人接力，一條連結傳到底。只有拿到連結的人進得來。<a href="#new" data-act="new">揪團開一鍋</a></span></li>
+<li>${icon('beef')}<span><b>揪團鍋：跟朋友一起煮。</b>2 到 12 個人接力，一條連結傳到底。只有拿到連結的人進得來。想玩刺激一點，可以選黑暗鍋，越離譜分數越高。<a href="#new" data-act="new">揪團開一鍋</a>、<a href="#dark" data-act="dark">開黑暗鍋</a></span></li>
 <li>${icon('chicken')}<span><b>今日菜單：一個人就能煮。</b>每天一題，大家的冰箱都一樣，分 ${ROUNDS} 輪下料，看誰最接近當天最高分。<a href="#daily" data-act="daily">煮今天這題</a></span></li>
 <li>${icon('duck')}<span><b>路人鍋：跟陌生人湊一桌。</b>每天一鍋公開的火鍋，坐滿 8 個人就開鍋。<a href="#public" data-act="public">去湊一腳</a></span></li></ul></section>
 <section><h2>什麼時候適合玩</h2><p>跨年等倒數、尾牙等上菜、遠距團隊開會前暖場，或是群組安靜太久的時候。每個人只要花一兩分鐘丟料，不用同時在線上。<a href="party/">看各種聚會怎麼設定</a></p></section>
@@ -110,10 +111,16 @@ page('guide/', '玩法與食材圖鑑', `甩鍋大會攻略：丟料順序、各
 <p>這是遊戲裡的規則。真的要煮火鍋，請看<a href="/order/">火鍋下料順序</a>。</p></section>
 <section><h2>評審怎麼打分數</h2>
 <ul><li><b>鮮味：</b>食材本身鮮不鮮、跟湯底合不合、有沒有湊出隱藏菜。</li><li><b>火候：</b>丟料的順序對不對。</li><li><b>均衡：</b>肉、海鮮、菜、火鍋料、主食有沒有都顧到。</li><li><b>膽識：</b>黑暗料理丟得夠不夠多。</li></ul>
-<p>三位自動評審在意的事情不一樣：</p><div class="wide"><table><thead><tr><th>評審</th>${DIMS.map((d) => `<th>${d.name}</th>`).join('')}<th>個性</th></tr></thead><tbody>${JUDGES.map((j) => `<tr><th>${j.name}</th>${DIMS.map((d) => `<td>${pct(j.w[d.id])}</td>`).join('')}<td>${j.sea ? `${j.tag}，海鮮占 ${pct(j.sea)}` : j.tag}</td></tr>`).join('')}</tbody></table></div></section>
+<p>三位自動評審在意的事情不一樣：</p><div class="wide"><table><thead><tr><th>評審</th>${DIMS.map((d) => `<th>${d.name}</th>`).join('')}<th>個性</th></tr></thead><tbody>${JUDGES.filter((j) => !j.dark).map((j) => `<tr><th>${j.name}</th>${DIMS.map((d) => `<td>${pct(j.w[d.id])}</td>`).join('')}<td>${j.sea ? `${j.tag}，海鮮占 ${pct(j.sea)}` : j.tag}</td></tr>`).join('')}</tbody></table></div></section>
+<section id="dark"><h2>黑暗鍋：越離譜分數越高</h2>
+<div class="world"><div>${lookSvg(DARK_LOOK)}<div><h3>規則只有一條</h3><p>每人最多放一樣正常的料，其他都要是黑暗料理。自己帶的料也算黑暗料理。開鍋時打開「黑暗鍋」，桌子會換成大魔王的餐桌。</p></div></div></div>
+<p style="margin-top:12px">評審是只在黑暗鍋出場的${JUDGES[DEMON].name}，他看的是另外四件事：</p>
+<ul><li><b>膽識（${pct(JUDGES[DEMON].w.daring)}）：</b>料有多怪。藍白拖、榴槤、霜淇淋和路邊撿的隨身碟都是滿級。</li><li><b>火候（${pct(JUDGES[DEMON].w.timing)}）：</b>就算是拖鞋也有順序，耐煮的一樣要早點丟。</li><li><b>花樣（${pct(JUDGES[DEMON].w.variety)}）：</b>大家丟的都不一樣，分數比較高。</li><li><b>驚喜（${pct(JUDGES[DEMON].w.surprise)}）：</b>湊到隱藏菜就加分，平常會扣分的在這裡也變成加分。</li></ul>
+<p>全部丟最怪的那幾樣，花樣就會變少。先看看前面的人丟了什麼，再補一樣還沒出現的，通常比較划算。想找阿嬤來評也可以，只是她可能會念很久。</p>
+<a class="btn red" href="/#dark">開一鍋黑暗的</a></section>
 <section id="dishes"><h2>${DISHES.length} 道隱藏菜的提示</h2>
 <p>特定的料湊在同一鍋，就會變成一道隱藏菜。湊到過的會收進遊戲裡的<a href="/#dishes">隱藏菜圖鑑</a>，名字留給你自己發現，這裡只放提示：</p>
-<ul>${DISHES.map((d) => `<li>${d.hint}${d.pts < 0 ? '（會扣分）' : ''}</li>`).join('')}</ul></section>
+<ul>${DISHES.map((d) => `<li>${d.hint}${d.pts < 0 ? '（會扣分，黑暗鍋除外）' : ''}</li>`).join('')}</ul></section>
 <section id="world"><h2>六國火鍋桌面，怎麼解鎖</h2>
 <p>桌面會換掉底色、桌布和鍋子。開鍋的人選哪一種，拿到連結的人就看到哪一種。還沒解鎖也能先去路人鍋看看，那裡每天換一種桌面。</p>
 <div class="world">${WORLD.map(([name, text]) => { const l = LOOKS.find((x) => x.name === name), b = badgeOf(l.need); return `<div>${lookSvg(l)}<div><h3>${name}</h3><p>${text}</p><p class="how2"><b>${b.how}</b>，就會拿到這個桌面，還有${FOODS.filter((f) => f.need === l.need).map((f) => f.name).join('和')}。</p></div></div>`; }).join('')}</div></section>
@@ -181,8 +188,9 @@ page('party/', '聚會玩法', '線上聚會小遊戲：跨年、尾牙、遠距
 <p>兩個人不小心同時丟也沒關係，把兩條連結都打開過，鍋子就會自動併起來。</p></section>
 <section><h2>想多點變化</h2><ul>
 <li><b>盲丟：</b>開鍋前看不到別人丟了什麼，很容易湊出一鍋甜點。</li>
+<li><b>黑暗鍋：</b>每人最多一樣正常的料，由深夜大魔王評分。搭配盲丟，掀鍋蓋的時候最熱鬧。</li>
 <li><b>真人評審：</b>把連結傳給壽星、主管或新同事，讓他來打分數、寫評語。</li>
-<li><b>主題鍋：</b>先講好規則，例如只能丟白色的、只能丟海裡的，或每個人都要丟一樣黑暗料理。</li>
+<li><b>主題鍋：</b>先講好規則，例如只能丟白色的、只能丟海裡的，或只能丟自己討厭的料。</li>
 <li><b>自帶食材：</b>菜單上沒有的可以自己打字，很適合放只有你們懂的梗。</li>
 <li><b>今日菜單比賽：</b>大家煮同一題，十分鐘後在群組貼成績，看誰的星星最多。</li></ul>
 <a class="btn yel" href="/#daily">看今天的題目</a></section>

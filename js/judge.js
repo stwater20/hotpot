@@ -1,8 +1,11 @@
 // 自動評審：同一鍋永遠得到同一個結果(亂數種子來自鍋子本身)，所以大家打開看到的評語都一樣。
 import { foodOf, nameOf, FOODS, INK } from './foods.js';
 import { BASES } from './scene.js';
+import { DARK } from './looks.js';
 
 export const DIMS = [{ id: 'taste', name: '鮮味' }, { id: 'timing', name: '火候' }, { id: 'balance', name: '均衡' }, { id: 'daring', name: '膽識' }];
+export const DARK_DIMS = [{ id: 'daring', name: '膽識' }, { id: 'timing', name: '火候' }, { id: 'variety', name: '花樣' }, { id: 'surprise', name: '驚喜' }]; // 黑暗鍋看的是另外四項
+export const dimsOf = (dark) => (dark ? DARK_DIMS : DIMS);
 const P = (body) => `<svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">${body}</g></svg>`;
 const blush = '<g fill="#FF7F8E" stroke="none" opacity=".6"><ellipse cx="38" cy="72" rx="7" ry="5"/><ellipse cx="82" cy="72" rx="7" ry="5"/></g>';
 export const JUDGES = [
@@ -12,11 +15,15 @@ export const JUDGES = [
     art: P(`<path fill="#4C5B78" d="M12 118C14 98 34 92 60 92S106 98 108 118Z"/><path fill="#fff" d="M46 93L60 112L74 93Z"/><path fill="#FFE3CC" d="M28 58C28 36 42 32 60 32S92 36 92 58S78 94 60 94S28 80 28 58Z"/>${blush}<path fill="#7A5236" d="M12 42C30 34 90 34 108 42C100 50 20 50 12 42ZM32 38C30 18 40 10 60 12S90 18 88 38C70 34 50 34 32 38Z"/><path d="M33 32C48 28 72 28 87 32" stroke="#E23D2E" stroke-width="6"/><path fill="${INK}" d="M32 54H56C56 68 34 70 32 54ZM64 54H88C86 70 64 68 64 54Z"/><path d="M56 56H64"/><path fill="${INK}" d="M60 76C54 70 44 74 40 80C48 84 56 82 60 78C64 82 72 84 80 80C76 74 66 70 60 76Z"/>`) },
   { name: '隔壁的貓', tag: '只在乎有沒有魚', w: { taste: .25, timing: .05, balance: 0, daring: .2 }, sea: .5,
     art: P(`<path fill="#fff" d="M22 118C20 96 40 90 60 90S100 96 98 118Z"/><path fill="#fff" d="M20 62C16 40 16 20 22 12C32 14 40 22 44 28C54 25 66 25 76 28C80 22 88 14 98 12C104 20 104 40 100 62C98 84 80 94 60 94S22 84 20 62Z"/><path fill="#F39A2D" d="M20 50C17 34 17 20 22 12C32 14 40 22 44 28C48 40 34 52 20 50Z"/><path fill="#5B4650" d="M100 50C103 34 103 20 98 12C88 14 80 22 76 28C72 40 86 52 100 50Z"/>${blush}<circle cx="44" cy="58" r="5" fill="${INK}"/><circle cx="76" cy="58" r="5" fill="${INK}"/><path fill="#FF7F8E" d="M55 67H65L60 73Z"/><path d="M60 73C58 80 50 80 48 76M60 73C62 80 70 80 72 76M8 60L24 64M8 74L24 72M112 60L96 64M112 74L96 72" stroke-width="3"/>`) },
+  // 只有黑暗鍋才會出場
+  { name: '深夜大魔王', tag: '越離譜越開心', dark: true, w: { daring: .4, timing: .2, variety: .2, surprise: .2 },
+    art: P(`<path fill="#6A4FA3" d="M12 118C14 98 34 92 60 92S106 98 108 118Z"/><path fill="#D9341F" d="M34 96L12 78C10 96 14 106 20 112ZM86 96L108 78C110 96 106 106 100 112Z"/><path fill="#FFF1D0" d="M38 36C24 36 14 26 18 8C26 20 38 20 50 28ZM82 36C96 36 106 26 102 8C94 20 82 20 70 28Z"/><path fill="#C3AAF0" d="M28 58C28 36 42 28 60 28S92 36 92 58S78 94 60 94S28 80 28 58Z"/>${blush}<path d="M36 47L52 53M84 47L68 53" stroke-width="5"/><circle cx="46" cy="61" r="5" fill="${INK}"/><circle cx="74" cy="61" r="5" fill="${INK}"/><path fill="#fff" stroke-width="3" d="M49 79L52 88L57 81ZM71 79L68 88L63 81Z"/><path d="M43 76C51 83 69 83 77 76"/><path fill="#A5E65A" stroke-width="3" d="M60 104L66 111L60 118L54 111Z"/>`) },
 ];
 export const HUMAN_ART = P(`<path fill="#fff" d="M14 118C16 98 36 92 60 92S104 98 106 118Z"/><path d="M60 96V118" stroke-width="3"/><path fill="#FFDCC0" d="M30 60C30 44 42 40 60 40S90 44 90 60S78 94 60 94S30 78 30 60Z"/>${blush}<path fill="#fff" d="M32 48C14 44 16 20 34 22C38 6 60 4 66 14C80 4 100 14 94 28C104 36 98 48 88 48V54C70 50 50 50 32 54Z"/><circle cx="46" cy="64" r="4" fill="${INK}"/><circle cx="74" cy="64" r="4" fill="${INK}"/><path d="M52 78C56 84 64 84 68 78"/>`);
 
 const TIERS = [[88, '神鍋', '#D9341F'], [74, '好吃', '#D9341F'], [58, '還行', '#B5651D'], [40, '勉強', '#6B6F8A'], [0, '報警', '#3A1F2B']];
-export const tierOf = (s) => { const [, name, color] = TIERS.find(([min]) => s >= min); return { name, color }; };
+const DARK_TIERS = [[88, '傳說', '#6A4FA3'], [74, '離譜', '#6A4FA3'], [58, '夠怪', '#3F7D20'], [40, '太乖', '#6B6F8A'], [0, '正常', '#6B6F8A']];
+export const tierOf = (s, dark) => { const [, name, color] = (dark ? DARK_TIERS : TIERS).find(([min]) => s >= min); return { name, color }; };
 
 const has = (k, ...ids) => ids.every((id) => k.has(id)), some = (k, n, ...ids) => ids.filter((id) => k.has(id)).length >= n;
 const spicy = (b) => b === 0 || b === 5;
@@ -67,6 +74,7 @@ export const rng = (hexSeed) => { let s = 2166136261; for (const c of hexSeed) s
 
 /* pot: { base, people:[{name, items, time}], seed, end } → 分數、組合、評語 */
 export function autoJudge(pot, who = 0) {
+  if (!JUDGES[who]) who = 0; // 連結裡寫了不存在的評審，就請阿嬤來
   const r = rng(`${pot.seed}/${who}`), pick = (a) => a[Math.floor(r() * a.length)], J = JUDGES[who] ?? JUDGES[0];
   const n = pot.people.length, [love, hate] = LOVES[pot.base];
   const all = pot.people.flatMap((p, k) => p.items.map((it) => {
@@ -79,6 +87,7 @@ export function autoJudge(pot, who = 0) {
   const count = {}; all.forEach((x) => { count[x.f.key] = (count[x.f.key] ?? 0) + 1; });
   const keys = new Set(Object.keys(count)), avg = (g) => all.reduce((s, x) => s + g(x), 0) / all.length;
   const combos = COMBOS.filter(([, , t]) => t(keys, pot.base, count)).map(([name, pts, , text]) => ({ name, pts, text }));
+  if (J.dark) return darkJudge({ all, combos, avg, pick, J, n });
   const cats = {}; all.forEach((x) => { cats[x.f.cat] = (cats[x.f.cat] ?? 0) + 1; });
   const good = ['meat', 'sea', 'veg', 'side', 'carb'].filter((c) => cats[c]).length, top = Math.max(...Object.values(cats)) / all.length;
   const dims = {
@@ -112,17 +121,38 @@ export function autoJudge(pot, who = 0) {
   if (who === 1 && cats.dark && dims.daring > 60) say.push('膽識可敬，胃藥自費。');
   return { score, dims, combos, say, mvp: { k: best.k, why: `${nameOf(star.it)}表現穩定` }, culprit: worst && worst.v < best.v - 4 ? { k: worst.k, why: `主因是${nameOf(crime.it)}` } : null, judge: J.name, art: J.art };
 }
+/* 黑暗鍋：平常扣分的隱藏菜在這裡加分，正常的料反而會被點名 */
+function darkJudge({ all, combos, avg, pick, J, n }) {
+  const seen = new Set(); all.forEach((x) => { const id = nameOf(x.it); x.dup = seen.has(id); seen.add(id); x.normal = x.f.cat !== 'dark'; x.val = x.f.odd * 16 + x.fit * 20 + (x.dup ? -8 : 12) - (x.normal ? 10 : 0); });
+  combos = combos.map((c) => ({ ...c, pts: Math.abs(c.pts) }));
+  const dims = {
+    daring: clamp(avg((x) => x.f.odd) * 21), timing: clamp(28 + avg((x) => x.fit) * 78),
+    variety: clamp(seen.size / Math.min(all.length, 12) * 100), surprise: clamp(10 + combos.reduce((s, c) => s + c.pts, 0) * 2.5),
+  };
+  const score = clamp(Object.entries(J.w).reduce((s, [k, w]) => s + dims[k] * w, 0)), t = score >= 74 ? 2 : score >= 58 ? 1 : 0;
+  const by = [...new Set(all.map((x) => x.k))].map((k) => { const xs = all.filter((x) => x.k === k); return { k, xs, v: xs.reduce((s, x) => s + x.val, 0) / xs.length }; }).sort((a, b) => b.v - a.v || a.k - b.k);
+  const best = by[0], worst = n > 1 ? by.at(-1) : null, star = [...best.xs].sort((a, b) => b.val - a.val)[0], crime = worst && [...worst.xs].sort((a, b) => a.val - b.val)[0];
+  const of = (x) => `${x.p.name}的${nameOf(x.it)}`, plain = all.filter((x) => x.normal).sort((a, b) => a.f.odd - b.f.odd)[0];
+  const say = [pick([['這是鍋嗎？這是營養午餐吧。', '太正常了，本魔王差點睡著。', '下次請再不正常一點。'], ['有點意思，還可以再大膽一點。', '本魔王皺了一下眉頭，這是好事。', '湯的顏色不錯，看不出是什麼。'], ['本魔王宣布，今晚不回地下室了。', '太離譜了，幫我打包一份。', '這鍋可以直接拿來守門。']][t])];
+  if (combos.length) say.push(`${pick(combos).name}！${pick(['這道菜等很久了。', '這道要寫進菜單。'])}`);
+  else if (dims.variety < 60) say.push('大家想到的都差不多，花樣可以再多一點。');
+  if (star && t) say.push(pick([`${of(star)}最得我心。`, `先給${of(star)}一個掌聲。`]));
+  if (plain && plain.f.odd < 2) say.push(pick([`${of(plain)}是不是走錯鍋了？`, `${of(plain)}太健康了，先記著。`]));
+  const why = crime && `${nameOf(crime.it)}${crime.normal ? '太正常了' : crime.dup ? '已經有人丟過了' : '還不夠怪'}`;
+  return { score, dims, combos, say, dark: true, mvp: { k: best.k, why: `${nameOf(star.it)}很有想法` }, culprit: worst && worst.v < best.v - 4 ? { k: worst.k, why } : null, judge: J.name, art: J.art };
+}
 export const span = (min) => (min < 60 ? `${min} 分鐘` : min < 1440 ? `${Math.floor(min / 60)} 小時${min % 60 ? ` ${min % 60} 分` : ''}` : `${Math.floor(min / 1440)} 天${Math.floor(min % 1440 / 60) ? ` ${Math.floor(min % 1440 / 60)} 小時` : ''}`);
 
+export const DEMON = JUDGES.findIndex((j) => j.dark);
 /* 把鍋子的狀態整理成最後的評分卡，真人與自動同一種格式 */
 export function verdictOf(v) {
   if (!v.sealed) return null;
   const pot = { base: v.base, people: v.people, seed: v.seal.id, end: v.seal.time };
   const j = v.verdict?.data;
   if (j && j.judge === 255) {
-    const auto = autoJudge(pot, 0), dims = Object.fromEntries(DIMS.map((d, i) => [d.id, j.scores[i] * 10]));
+    const dark = v.look === DARK, auto = autoJudge(pot, dark ? DEMON : 0), dims = Object.fromEntries(dimsOf(dark).map((d, i) => [d.id, j.scores[i] * 10]));
     const at = (k, why) => (k < v.people.length ? { k, why } : null);
-    return { score: Math.round(j.scores.reduce((a, b) => a + b, 0) * 2.5), dims, combos: auto.combos, say: j.comment ? [j.comment] : ['（評審吃得太認真，沒有留話）'], mvp: at(j.mvp, '評審欽點'), culprit: at(j.culprit, '評審指認'), judge: j.name, art: HUMAN_ART, human: true };
+    return { score: Math.round(j.scores.reduce((a, b) => a + b, 0) * 2.5), dims, combos: auto.combos, say: j.comment ? [j.comment] : ['（評審吃得太認真，沒有留話）'], mvp: at(j.mvp, '評審欽點'), culprit: at(j.culprit, '評審指認'), judge: j.name, art: HUMAN_ART, human: true, dark };
   }
   if (j) return autoJudge(pot, j.judge);
   return v.open.judge === 255 ? null : autoJudge(pot, v.open.judge);
