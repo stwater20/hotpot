@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>甩鍋大會｜多人線上煮火鍋小遊戲，一條連結輪流丟料</title>
+<meta name="description" content="揪朋友線上煮一鍋火鍋：每個人丟幾樣料，把連結甩給下一位，最後掀鍋蓋看幾分、誰背鍋。免註冊、免下載，手機打開就能玩。">
+<link rel="canonical" href="https://hotpot.sectools.tw/">
+<meta name="theme-color" content="#B9E3D5">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="甩鍋大會">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:title" content="甩鍋大會｜鍋甩給你了，換你丟料">
+<meta property="og:description" content="打開連結、丟幾樣料、把鍋甩給下一位。最後掀鍋蓋看幾分、誰背鍋。">
+<meta property="og:url" content="https://hotpot.sectools.tw/">
+<meta property="og:image" content="https://hotpot.sectools.tw/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="一鍋麻辣火鍋，裡面泡著瞇眼微笑的食材">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="author" href="https://sectools.tw/about/sean">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;900&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<link rel="modulepreload" href="js/chain.js">
+<link rel="modulepreload" href="js/foods.js">
+<link rel="modulepreload" href="js/scene.js">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"甩鍋大會","alternateName":["甩鍋大會 線上煮火鍋","Hotpot Relay"],"url":"https://hotpot.sectools.tw/","inLanguage":"zh-TW","publisher":{"@id":"https://sectools.tw/#org"}},{"@type":["VideoGame","WebApplication"],"name":"甩鍋大會","url":"https://hotpot.sectools.tw/","image":"https://hotpot.sectools.tw/assets/og.png","inLanguage":"zh-TW","genre":["派對遊戲","多人遊戲"],"gamePlatform":"Web browser","applicationCategory":"GameApplication","operatingSystem":"Any","playMode":"MultiPlayer","numberOfPlayers":{"@type":"QuantitativeValue","minValue":1,"maxValue":12},"isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"description":"多人接力的線上煮火鍋小遊戲。每個人丟幾樣料，把連結甩給下一位，最後開鍋評分。","publisher":{"@id":"https://sectools.tw/#org"}},{"@type":"Organization","@id":"https://sectools.tw/#org","name":"SecTools.tw","url":"https://sectools.tw/","sameAs":["https://github.com/stwater20"]}]}</script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#" data-act="home"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><g stroke="#3A1F2B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path fill="#fff" d="M12 17C5 17 5 9 11 8C12 2 21 2 23 6C28 1 37 4 36 10C42 11 41 17 36 17Z"/><path fill="#E23D2E" d="M5 21H43C43 34 36 43 24 43S5 34 5 21Z"/><path d="M5 25H1M43 25H47"/></g><circle cx="18" cy="30" r="2" fill="#3A1F2B"/><circle cx="30" cy="30" r="2" fill="#3A1F2B"/><path d="M21 34C22 36 26 36 27 34" fill="none" stroke="#3A1F2B" stroke-width="2.4" stroke-linecap="round"/></svg><span>甩鍋大會</span></a>
+  <div class="tools"><button class="sound" type="button" data-act="badges"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="#FFC94D" d="M7 4H17V10A5 5 0 0 1 7 10Z"/><path d="M7 6H3C3 10 5 11 7 11M17 6H21C21 10 19 11 17 11M12 15V20M8 20H16"/></svg><span class="t">成就</span> <span id="nb">0</span></button>
+  <button class="sound" type="button" data-act="sound" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V15H8L13 19V5L8 9Z" fill="currentColor"/><path class="on" d="M17 9C18.5 10.5 18.5 13.5 17 15M19.5 6.5C22.5 9.5 22.5 14.5 19.5 17.5"/><path class="off" d="M17 9.5L22 14.5M22 9.5L17 14.5"/></svg><span class="t">配樂</span></button></div>
+</header>
+<main id="app">
+  <section class="table" aria-label="火鍋">
+    <svg id="scene" role="group" aria-label="圓桌上的火鍋，可以用手指攪拌"></svg>
+    <div id="over"></div>
+  </section>
+  <section class="panel" id="panel">
+    <div class="slip home stack">
+      <h1>甩鍋大會</h1>
+      <p>你先開鍋，丟幾樣想吃的（或不想吃的），再把鍋甩給下一位。大家的料都在同一鍋裡，最後掀鍋蓋，看好不好吃、誰要背鍋。</p>
+      <p>這是一個多人線上煮火鍋小遊戲，免註冊、免下載。<a href="guide/">看玩法和食材圖鑑</a></p>
+    </div>
+  </section>
+</main>
+<footer class="foot">
+  <div class="st-support"><a class="st-coffee" href="https://buymeacoffee.com/stwater20" target="_blank" rel="noopener noreferrer" title="Buy Me a Coffee"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM17 10h2a3 3 0 0 1 0 6h-2M6 5V3m4 2V2m4 3V3"/></svg><span>請我喝杯咖啡</span></a></div>
+  <p>由 <a href="https://sectools.tw/tools/?utm_source=hotpot&amp;utm_medium=referral&amp;utm_campaign=footer" target="_blank" rel="noopener">SecTools.tw</a> 製作，還有更多免費工具和小遊戲<br><a href="guide/">玩法和食材圖鑑</a> ・ <a href="https://github.com/stwater20/hotpot" target="_blank" rel="noopener">原始碼</a></p>
+</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="unlock" role="status" aria-live="polite"></div>
+<noscript><p style="padding:20px">甩鍋大會需要開啟 JavaScript 才能煮。這是由 <a href="https://sectools.tw/tools">SecTools.tw</a> 製作的多人接力小遊戲。</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
