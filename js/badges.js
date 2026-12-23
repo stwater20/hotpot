@@ -1,5 +1,6 @@
 // 成就：只存在玩家自己的瀏覽器，沒有帳號也沒有排行榜。
 import { FOODS, BAG, MYSTERY, foodSvg } from './foods.js';
+import { LOOKS } from './looks.js';
 const art = (key, mood) => ({ food: key === 'bag' ? BAG : FOODS.find((f) => f.key === key), mood });
 export const BADGES = [
   { id: 'first', name: '初次下鍋', how: '丟出第一份料', ...art('corn', 'idle') },
@@ -12,6 +13,9 @@ export const BADGES = [
   { id: 'god', name: '神鍋降臨', how: '一起煮出 88 分以上', ...art('beef', 'love') },
   { id: 'crash', name: '廚房事故', how: '一起煮出不到 40 分', ...art('stinky', 'dizzy') },
   { id: 'combo', name: '湊出一道菜', how: '鍋裡湊成一組隱藏菜色', ...art('shiitake', 'love') },
+  { id: 'sukiyaki', name: '沾蛋液派', how: '一次丟牛五花和生雞蛋', ...art('egg', 'love') },
+  { id: 'chili', name: '辣到噴火', how: '在麻辣鍋或鴛鴦鍋丟朝天椒', ...art('chili', 'dizzy') },
+  { id: 'cheese', name: '起司瀑布', how: '在牛奶鍋丟起司', ...art('cheese', 'love') },
   { id: 'crowd', name: '辦桌規模', how: '8 個人以上合煮一鍋', ...art('cabbage', 'bath') },
   { id: 'aged', name: '老滷汁', how: '一鍋燉超過一整天', ...art('daikon', 'dizzy') },
   { id: 'dark', name: '黑暗料理人', how: '一次丟 3 樣以上，全是黑暗料理', ...art('durian', 'love') },
@@ -24,23 +28,31 @@ export const BADGES = [
   { id: 'stir', name: '人體攪拌機', how: '一次攪暈 8 樣料', ...art('octodog', 'dizzy') },
   { id: 'collect', name: '冷凍櫃管理員', how: '丟過 20 種不同的料', goal: 20, ...art('eggdump', 'love') },
 ];
+/* 獎勵：桌面風格和隱藏食材各自寫著要哪個成就(need)，這裡反查 */
+export const giftOf = (b) => ({ looks: LOOKS.filter((l) => l.need === b.id), foods: FOODS.filter((f) => f.need === b.id) });
+export const giftText = (b) => { const g = giftOf(b), t = [...g.looks.map((l) => `桌面「${l.name}」`), ...g.foods.map((f) => f.name)]; return t.join('、'); };
+export const badgeOf = (id) => BADGES.find((b) => b.id === id);
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem('hotpot:' + k)) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem('hotpot:' + k, JSON.stringify(v)); } catch { /* 無痕模式 */ } };
 let got = new Set(read('badges', [])), onUnlock = () => {};
 export const setUnlockHandler = (f) => { onUnlock = f; };
+export const open = (x) => !x.need || got.has(x.need);
 export const count = () => BADGES.filter((b) => got.has(b.id)).length;
 export function unlock(...ids) {
   const fresh = BADGES.filter((b) => ids.includes(b.id) && !got.has(b.id)); if (!fresh.length) return;
   got = new Set([...read('badges', []), ...got, ...fresh.map((b) => b.id)]); write('badges', [...got]); fresh.forEach((b) => onUnlock(b));
 }
 /* 丟料當下看得出來的成就 */
-export function onToss(items, { host, pub, blind, hour = new Date().getHours() } = {}) {
+export function onToss(items, { host, pub, blind, base, hour = new Date().getHours() } = {}) {
   const fs = items.map((i) => (i.f === 255 ? 'own' : FOODS[i.f].key)), ids = ['first'];
   const seen = new Set([...read('tried', []), ...fs.filter((k) => k !== 'own')]); write('tried', [...seen]);
   if (host) ids.push('host'); if (pub) ids.push('public'); if (blind) ids.push('blind');
   if (hour < 5) ids.push('night'); if (seen.size >= 20) ids.push('collect');
   for (const k of ['slipper', 'usb', 'own']) if (fs.includes(k)) ids.push(k);
   if (fs.filter((k) => k === 'cilantro').length >= 3) ids.push('cilantro');
+  if (fs.includes('beef') && fs.includes('egg')) ids.push('sukiyaki');
+  if ((base === 0 || base === 5) && fs.includes('chili')) ids.push('chili');
+  if (base === 3 && fs.includes('cheese')) ids.push('cheese');
   if (items.length >= 3 && items.every((i) => i.f !== 255 && FOODS[i.f].cat === 'dark')) ids.push('dark');
   unlock(...ids);
 }
@@ -53,4 +65,4 @@ export function onVerdict(r, people, mine, minutes) {
   unlock(...ids);
 }
 export const badgeSvg = (b) => foodSvg(b.food, b.mood);
-export const badgesHtml = () => `<ul class="badges">${BADGES.map((b) => { const ok = got.has(b.id), n = b.goal && !ok ? `（${read('tried', []).length}/${b.goal}）` : ''; return `<li class="${ok ? 'got' : ''}"><span class="sticker">${badgeSvg(b)}</span><b>${b.name}</b><small>${ok ? '已解鎖' : b.how + n}</small></li>`; }).join('')}</ul>`;
+export const badgesHtml = () => `<ul class="badges">${BADGES.map((b) => { const ok = got.has(b.id), n = b.goal && !ok ? `（${read('tried', []).length}/${b.goal}）` : '', gift = giftText(b); return `<li class="${ok ? 'got' : ''}"><span class="sticker">${badgeSvg(b)}</span><b>${b.name}</b><small>${ok ? '已解鎖' : b.how + n}</small>${gift ? `<small class="gift">${ok ? '拿到' : '送'} ${gift}</small>` : ''}</li>`; }).join('')}</ul>`;

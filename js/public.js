@@ -4,6 +4,7 @@
 // 每次丟料用一把用完就丟的鑰匙簽名，不留身分。因為誰都能寫，內容只收「編號」：
 // 暱稱和食材都從內建清單挑，陌生人沒辦法在這裡打字，收到看不懂的一律丟掉。
 import { FOODS } from './foods.js';
+import { LOOKS } from './looks.js';
 import { hex } from './chain.js';
 
 export const RELAYS = ['wss://nos.lol', 'wss://relay.damus.io', 'wss://relay.primal.net', 'wss://nostr.mom'];
@@ -17,6 +18,7 @@ export const randomAlias = () => crypto.getRandomValues(new Uint8Array(1))[0];
 export const dayKey = (ms = Date.now()) => new Date(ms + 8 * 36e5).toISOString().slice(0, 10); // 台北時間換日
 const dayStart = (day) => Date.parse(`${day}T00:00:00+08:00`) / 1000;
 export const baseOfDay = (day) => Math.floor(dayStart(day) / 86400) % 6;
+export const lookOfDay = (day) => Math.floor(dayStart(day) / 86400) % LOOKS.length; // 路人鍋每天換一國
 const topic = (day) => `${APP}/${day}`;
 
 const encodeDrop = (d) => `1.${d.alias}.${d.items.map((i) => i.f).join('-')}`;

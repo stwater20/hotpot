@@ -97,7 +97,7 @@ async function verify(pub, sig, msg) {
 /* ---------- 區塊 ---------- */
 function encodePayload(type, p) {
   const w = new Writer();
-  if (type === TYPE.GENESIS) w.u8(p.blind ? 1 : 0).u8(p.base).u8(p.seats).u8(p.per).str(clean(p.name, LIMIT.pot));
+  if (type === TYPE.GENESIS) w.u8((p.blind ? 1 : 0) | (p.look & 31) << 1).u8(p.base).u8(p.seats).u8(p.per).str(clean(p.name, LIMIT.pot));
   if (type === TYPE.FOOD) {
     w.str(clean(p.name, LIMIT.name)).str(clean(p.note, LIMIT.note)).u8(p.items.length);
     for (const it of p.items) { w.u8(it.f); if (it.f === CUSTOM) w.str(clean(it.label, LIMIT.custom)); }
@@ -115,7 +115,8 @@ function decodePayload(type, bytes) {
   const text = (max) => { const s = r.str(); bad(s !== clean(s, max)); return s; };
   let p;
   if (type === TYPE.GENESIS) {
-    p = { blind: (r.u8() & 1) === 1, base: r.u8(), seats: r.u8(), per: r.u8(), name: text(LIMIT.pot) };
+    const flags = r.u8(); // 第 0 位是盲丟，再上面五位是桌面風格
+    p = { blind: (flags & 1) === 1, look: flags >> 1 & 31, base: r.u8(), seats: r.u8(), per: r.u8(), name: text(LIMIT.pot) };
     bad(p.base > 5 || p.seats < 2 || p.seats > LIMIT.seats || p.per < 1 || p.per > LIMIT.items || !p.name);
   } else if (type === TYPE.FOOD) {
     p = { name: text(LIMIT.name), note: text(LIMIT.note), items: [] };
@@ -145,8 +146,8 @@ export const toDate = (t) => new Date((t + EPOCH_MIN) * 60000);
    pot = { id, blocks: Map<id, block>, batons: Map<id, privateKey> } */
 const wrap = (blocks, batons) => ({ id: [...blocks.values()].find((b) => b.type === TYPE.GENESIS).id, blocks, batons });
 
-export async function createPot({ name, base, seats, per, blind = false }) {
-  const raw = encodePayload(TYPE.GENESIS, { name, base, seats, per, blind });
+export async function createPot({ name, base, seats, per, blind = false, look = 0 }) {
+  const raw = encodePayload(TYPE.GENESIS, { name, base, seats, per, blind, look });
   const key = await newKey();
   const b = { type: TYPE.GENESIS, parents: [], time: now(), raw, data: decodePayload(TYPE.GENESIS, raw), pub: key.pub, sig: null };
   b.id = hex(await sha(signedBytes(b)));

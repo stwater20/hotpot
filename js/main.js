@@ -1,16 +1,17 @@
 import * as C from './chain.js';
-import { FOODS, CATS, BAG, foodOf, nameOf, foodSvg } from './foods.js';
+import { FOODS, MENU, SECRET, CATS, BAG, foodOf, nameOf, foodSvg } from './foods.js';
+import { LOOKS, lookOf, lookSvg } from './looks.js';
 import { Scene, BASES } from './scene.js';
 import { JUDGES, HUMAN_ART, DIMS, autoJudge, verdictOf, tierOf, span } from './judge.js';
 import { drawPoster } from './poster.js';
-import { PublicPot, dayKey, baseOfDay, aliasOf, randomAlias, TABLE, PER } from './public.js';
+import { PublicPot, dayKey, baseOfDay, lookOfDay, aliasOf, randomAlias, TABLE, PER } from './public.js';
 import { sound, setSound, sfx } from './audio.js';
-import { BADGES, unlock, onToss, onVerdict, badgesHtml, badgeSvg, count, setUnlockHandler } from './badges.js';
+import { BADGES, unlock, onToss, onVerdict, badgesHtml, badgeSvg, badgeOf, giftText, open, count, setUnlockHandler } from './badges.js';
 
 const $ = (s, r = document) => r.querySelector(s), app = $('#app'), panel = $('#panel'), over = $('#over');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const touch = matchMedia('(pointer: coarse)').matches, calm = matchMedia('(prefers-reduced-motion: reduce)');
-const scene = new Scene($('#scene'), { onSeat: (i) => { S.focus = S.focus === i ? null : i; S.redraw?.(); }, onDizzy: (n) => n >= 8 && unlock('stir') });
+const scene = new Scene($('#scene'), { onSeat: (i) => { S.focus = S.focus === i ? null : i; S.redraw?.(); }, onDizzy: (n) => n >= 8 && unlock('stir'), onLook: (l) => { document.documentElement.style.setProperty('--floor', l.floor); $('meta[name=theme-color]').content = l.floor; } });
 const S = { pot: null, v: null, picks: [], name: '', note: '', cat: 'meat', focus: null, redraw: null, pub: null, table: null, uid: 0, alias: null };
 
 /* ---------- 這台裝置記得的鍋 ---------- */
@@ -61,24 +62,35 @@ function socialHtml(v, r, pub) {
 }
 const finalText = () => { const { v, r } = S.card; return `🍲「${v.name}」開鍋！${r.score} 分，${tierOf(r.score).name}。${r.judge}：「${r.say[0]}」\n${urlOf(memo(v.id).code)}`; };
 
+/* ---------- 桌面風格：達成成就才換得到，選了哪個記在這台裝置 ---------- */
+const myLook = () => { const i = store.read('look', 0); return LOOKS[i] && open(LOOKS[i]) ? i : 0; };
+const howTo = (x) => { const b = badgeOf(x.need); return `達成「${b.name}」就能拿到：${b.how}`; };
+const looksHtml = (now) => `<div class="looks">${LOOKS.map((l, i) => `<button type="button" data-act="look" data-v="${i}" aria-pressed="${i === now}" class="${open(l) ? '' : 'locked'}" aria-label="${l.name}${open(l) ? '' : '，還沒解鎖'}" title="${l.name}">${lookSvg(l)}<span>${l.name}</span></button>`).join('')}</div><p class="hint" id="lookhint">${lookOf(now).name}</p>`;
+function pickLook(b) {
+  const i = +b.dataset.v, l = LOOKS[i], ok = open(l); $('#lookhint').textContent = ok ? l.name : `${l.name}還鎖著。${howTo(l)}`;
+  if (!ok) return shake(b);
+  store.write('look', i); panel.querySelectorAll('[data-act=look]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  if (S.draft) { S.draft.look = i; S.draft.draw(); } else S.redraw?.();
+}
+
 /* ---------- 成就 ---------- */
 const queue = []; let popping = false;
 setUnlockHandler((b) => { queue.push(b); syncBadges(); if (!popping) popNext(); });
 function popNext() {
   const b = queue.shift(), el = $('#unlock'); if (!b) { popping = false; return; } popping = true;
-  el.innerHTML = `<span class="sticker">${badgeSvg(b)}</span><span><small>解鎖成就</small><b>${b.name}</b></span>`; el.classList.add('on');
-  setTimeout(() => { el.classList.remove('on'); setTimeout(popNext, 350); }, 2600);
+  el.innerHTML = `<span class="sticker">${badgeSvg(b)}</span><span><small>解鎖成就</small><b>${b.name}</b>${giftText(b) ? `<span class="gift">拿到 ${giftText(b)}</span>` : ''}</span>`; el.classList.add('on');
+  setTimeout(() => { el.classList.remove('on'); setTimeout(popNext, 350); }, giftText(b) ? 4200 : 2600);
 }
 function syncBadges() { $('#nb').textContent = count(); }
 function trophies() {
   S.pot = S.v = null;
-  show('badges', `<div class="slip stack"><h1>成就 ${count()}/${BADGES.length}</h1><p>記在這個瀏覽器裡，換裝置或清除瀏覽資料就會重來。</p>${badgesHtml()}<button class="btn red wide" data-act="new">去開一鍋</button><button class="link" data-act="home">回首頁</button></div>`);
-  S.redraw = () => scene.set({ base: 2, seats: 6, people: DEMO, next: 5, lid: false, focus: S.focus }); S.redraw();
+  show('badges', `<div class="slip stack"><h1>成就 ${count()}/${BADGES.length}</h1><p>達成成就會送桌面風格和隱藏食材。紀錄存在這個瀏覽器裡，換裝置或清除瀏覽資料就會重來。</p><div class="f">桌面風格 ${LOOKS.filter(open).length}/${LOOKS.length}${looksHtml(myLook())}</div>${badgesHtml()}<button class="btn red wide" data-act="new">去開一鍋</button><button class="link" data-act="home">回首頁</button></div>`);
+  S.redraw = () => scene.set({ base: 2, look: myLook(), seats: 6, people: DEMO, next: 5, lid: false, focus: S.focus }); S.redraw();
 }
 
 /* ---------- 路由 ---------- */
 async function route() {
-  S.pub?.close(); S.pub = null; S.focus = null; S.redraw = null; S.picks = [];
+  S.pub?.close(); S.pub = null; S.focus = null; S.redraw = null; S.draft = null; S.picks = [];
   const h = location.hash.slice(1);
   if (!h) return home();
   if (h === 'new') return create();
@@ -126,12 +138,13 @@ function home() {
       <li>${food(FOODS[0], 'idle')}<span><b>選料下鍋。</b>耐煮的早點丟，秒熟的晚點丟，火候會算分。</span></li>
       <li>${food(FOODS[40], 'idle')}<span><b>把鍋甩出去。</b>一條連結傳給下一位。兩個人同時丟也沒關係，鍋子會自己併起來。</span></li>
       <li>${food(FOODS[34], 'love')}<span><b>掀鍋蓋。</b>找真人來評，或請阿嬤、密探、隔壁的貓試吃，選出 MVP 和背鍋俠。</span></li>
+      <li>${food(FOODS.find((f) => f.key === 'pandabun'), 'bath')}<span><b>解鎖各國桌面。</b>達成成就就能換上壽喜燒、部隊鍋、冬蔭等 ${LOOKS.length} 種風格，還送 ${SECRET.length} 樣隱藏食材。<a href="#badges" data-act="badges">看成就</a></span></li>
     </ol>
     ${recent.length ? `<div><h3>你參加過的鍋</h3><ul class="recent">${recent.map((r) => `<li><a href="#${esc(r.code)}"><b>${esc(r.name)}</b><span>${r.sealed ? '已開鍋' : `${r.n}/${r.seats} 人`}</span></a></li>`).join('')}</ul></div>` : ''}
     ${mergeHtml('有人傳連結給你？')}
   </div>`);
-  scene.set({ base: 0, seats: 6, people: DEMO, next: 5, lid: false });
-  S.redraw = () => scene.set({ base: 0, seats: 6, people: DEMO, next: 5, lid: false, focus: S.focus });
+  scene.set({ base: 0, look: myLook(), seats: 6, people: DEMO, next: 5, lid: false });
+  S.redraw = () => scene.set({ base: 0, look: myLook(), seats: 6, people: DEMO, next: 5, lid: false, focus: S.focus });
 }
 const mergeHtml = (title) => `<details><summary>${title}</summary><div class="stack"><p class="hint">把連結貼進來，一次貼好幾條也行，整段聊天紀錄直接貼上都可以。同一鍋的會自動併在一起。</p><textarea id="paste" aria-label="火鍋連結" placeholder="貼上連結或聊天紀錄"></textarea><button class="btn wide" data-act="merge">併鍋</button></div></details>`;
 async function mergePasted() {
@@ -147,34 +160,41 @@ async function mergePasted() {
 /* ---------- 開新鍋 ---------- */
 const POT_NAMES = ['週五加班鍋', '發薪日痛快鍋', '颱風天宅家鍋', '不想煮飯鍋', '專案上線鍋', '減肥前最後一鍋', '房東漲價鍋', '前任結婚鍋', '月底吃土鍋', '跨年暖胃鍋'];
 function create() {
-  const st = { base: 0, seats: 6 };
+  const st = { base: 0, seats: 6, look: myLook() };
   show('create', `<form class="slip stack" data-form="create">
     <h1>開一鍋新的</h1>
     <div class="f"><label for="pn">這鍋叫什麼</label><div class="with"><input id="pn" type="text" name="pot" maxlength="${C.LIMIT.pot}" value="${POT_NAMES[Math.floor(Math.random() * POT_NAMES.length)]}" autocomplete="off"><button type="button" class="btn" data-act="potname">換一個</button></div></div>
     <div class="f" id="lb">湯底<fieldset class="pots" aria-labelledby="lb">${BASES.map((b, i) => `<label><input type="radio" name="base" value="${i}" ${i ? '' : 'checked'}>${miniPot(b)}${b.name}<small>${b.desc}</small></label>`).join('')}</fieldset></div>
+    <div class="f">桌面風格${looksHtml(st.look)}</div>
     <div class="f">預計幾個人<div class="step"><button type="button" data-act="less" aria-label="少一個人">−</button><output id="seats">6 人</output><button type="button" data-act="more" aria-label="多一個人">+</button></div></div>
     <div class="f" id="lp">每人丟幾樣<fieldset class="seg" aria-labelledby="lp">${[3, 5, 8].map((n) => `<label><input type="radio" name="per" value="${n}" ${n === 5 ? 'checked' : ''}>${n} 樣</label>`).join('')}</fieldset></div>
     <label class="sw"><span><b>盲丟</b><small>開鍋前看不到別人丟了什麼，驚喜和驚嚇都留到最後。</small></span><input type="checkbox" name="blind"><i aria-hidden="true"></i></label>
     <button class="btn red big wide">點火，我先丟</button>
   </form>`);
-  const draw = () => scene.set({ base: st.base, seats: st.seats, people: [], next: 0, lid: false });
+  const draw = () => scene.set({ base: st.base, look: st.look, seats: st.seats, people: [], next: 0, lid: false });
   S.redraw = null; S.draft = st; st.draw = draw; draw();
 }
 const miniPot = (b) => `<svg viewBox="0 0 80 56" width="70" aria-hidden="true"><g stroke="#3A1F2B" stroke-width="4"><path d="M6 26H1M74 26H79" stroke-linecap="round"/><ellipse cx="40" cy="28" rx="34" ry="23" fill="#C9D4DC"/><ellipse cx="40" cy="26" rx="26" ry="16" fill="${b.soup}" stroke-width="3"/>${b.soup2 ? `<path d="M40 10A26 16 0 0 1 40 42C32 36 48 18 40 10Z" fill="${b.soup2}" stroke-width="3"/>` : ''}</g></svg>`;
 async function submitCreate(form) {
   const d = new FormData(form), name = C.clean(d.get('pot'), C.LIMIT.pot) || '無名火鍋';
-  await setPot(await C.createPot({ name, base: +d.get('base'), seats: S.draft.seats, per: +d.get('per'), blind: d.has('blind') }));
+  await setPot(await C.createPot({ name, base: +d.get('base'), seats: S.draft.seats, per: +d.get('per'), blind: d.has('blind'), look: S.draft.look }));
   S.name = store.read('name', ''); tossing();
 }
 
 /* ---------- 丟料 ---------- */
 const COOK = ['秒熟', '', '耐煮'];
 const tally = (n) => (n ? `<svg class="tally" viewBox="0 0 30 30" aria-hidden="true"><g stroke="#D9341F" stroke-width="3.4" stroke-linecap="round" fill="none">${['M5 6H25', 'M15 6V25', 'M15 15H23', 'M8 14V25', 'M3 25H27'].slice(0, n).map((d) => `<path d="${d}"/>`).join('')}</g></svg>` : '');
+const foodBtn = (i) => {
+  const f = FOODS[i], label = f.short ?? f.name;
+  if (!open(f)) return `<button type="button" class="locked" data-act="locked" data-v="${i}" aria-label="還沒解鎖的隱藏食材，${esc(howTo(f))}">${food(f)}<span>？？？</span><span class="ck">${badgeOf(f.need).name}</span></button>`;
+  return `<button type="button" data-act="pick" data-v="${i}">${food(f)}<span>${label}</span><span class="ck">${COOK[f.cook]}</span>${tally(S.picks.filter((p) => p.f === i).length)}</button>`;
+};
 function menuHtml(pub) {
-  const own = S.cat === 'own';
-  return `<div class="tabs" role="tablist">${[...CATS, ...(pub ? [] : [{ id: 'own', name: '自己帶' }])].map((c) => `<button type="button" role="tab" aria-selected="${c.id === S.cat}" data-act="cat" data-v="${c.id}">${c.name}</button>`).join('')}</div>
-  ${own ? `<div class="stack"><p>菜單上沒有的，自己帶。會裝在福袋裡插一支小旗子。</p><div class="with"><input id="own" type="text" maxlength="${C.LIMIT.custom}" placeholder="例如：阿嬤滷蛋" aria-label="自己帶的料，最多 ${C.LIMIT.custom} 個字" autocomplete="off"><button type="button" class="btn yel" data-act="own">丟</button></div></div>`
-    : `<div class="menu">${FOODS.map((f, i) => (f.cat === S.cat ? `<button type="button" data-act="pick" data-v="${i}">${food(f)}<span>${f.short ?? f.name}</span><span class="ck">${COOK[f.cook]}</span>${tally(S.picks.filter((p) => p.f === i).length)}</button>` : '')).join('')}</div>`}`;
+  const tabs = [...CATS, { id: 'secret', name: '隱藏' }, ...(pub ? [] : [{ id: 'own', name: '自帶' }])];
+  const body = S.cat === 'own'
+    ? `<div class="stack"><p>菜單上沒有的，自己帶。會裝在福袋裡插一支小旗子。</p><div class="with"><input id="own" type="text" maxlength="${C.LIMIT.custom}" placeholder="例如：阿嬤滷蛋" aria-label="自己帶的料，最多 ${C.LIMIT.custom} 個字" autocomplete="off"><button type="button" class="btn yel" data-act="own">丟</button></div></div>`
+    : `<div class="menu">${(S.cat === 'secret' ? [...SECRET].sort((a, b) => open(FOODS[b]) - open(FOODS[a])) : MENU.filter((i) => FOODS[i].cat === S.cat)).map(foodBtn).join('')}</div>`;
+  return `<div class="tabs" role="tablist">${tabs.map((c) => `<button type="button" role="tab" aria-selected="${c.id === S.cat}" data-act="cat" data-v="${c.id}">${c.name}</button>`).join('')}</div>${body}`;
 }
 const platesHtml = (per) => `<div class="plates" aria-label="你夾了 ${S.picks.length} 樣，最多 ${per} 樣">${Array.from({ length: per }, (_, i) => (S.picks[i] ? `<button type="button" data-act="unpick" data-v="${i}" aria-label="把${esc(nameOf(S.picks[i]))}撈起來" title="撈起來">${foodSvg(foodOf(S.picks[i]))}</button>` : '<span></span>')).join('')}</div>`;
 function tossing(extra = false) {
@@ -198,7 +218,7 @@ function paintMenu(reset) { // 重畫菜單但留在原本滑到的位置
 }
 function drawToss() {
   paintMenu(); const p = $('#plates'); if (p) p.innerHTML = platesHtml(S.per);
-  const base = S.isPub ? S.pubModel() : { base: S.v.base, seats: S.v.seats, people: peopleFor(S.v) };
+  const base = S.isPub ? S.pubModel() : { base: S.v.base, look: S.v.look, seats: S.v.seats, people: peopleFor(S.v) };
   const people = [...base.people]; if (S.picks.length) people.push({ id: 'me', name: S.isPub ? aliasOf(S.alias) : C.clean(S.name, C.LIMIT.name) || '你', items: S.picks, mood: 'love' });
   scene.set({ ...base, people, next: base.people.length, lid: false, focus: S.focus });
 }
@@ -228,7 +248,7 @@ async function submitToss(form) {
   const btn = form.querySelector('.btn.red'); btn.disabled = true;
   try {
     const r = await C.addFood(S.pot, { name, note: C.clean(S.note, C.LIMIT.note), items: S.picks });
-    const host = !S.v.people.length; onToss(S.picks, { host, blind: S.v.blind });
+    const host = !S.v.people.length; onToss(S.picks, { host, blind: S.v.blind, base: S.v.base });
     store.write('name', name); await setPot(r.pot, { mine: [...memo(S.pot.id).mine, r.id] });
     S.picks = []; sfx('pass'); passing(true);
   } catch (e) { btn.disabled = false; toast(e.code === 'full' ? '這鍋真的塞不下了，直接開鍋吧' : '這條連結不能再加料，請對方重新傳一次'); }
@@ -249,7 +269,7 @@ function passing(fresh = false) {
     ${mergeHtml('有人同時丟？併鍋')}
     ${v.people.length ? `<div><h3>鍋裡有誰</h3>${whoHtml(peopleFor(v))}</div>` : ''}
   </div>${adsHtml('等鍋滾的時候，去隔壁攤晃晃', 'waiting')}`);
-  S.redraw = () => scene.set({ base: v.base, seats: v.seats, people: peopleFor(v), next: null, lid: false, focus: S.focus }); S.redraw();
+  S.redraw = () => scene.set({ base: v.base, look: v.look, seats: v.seats, people: peopleFor(v), next: null, lid: false, focus: S.focus }); S.redraw();
 }
 const whoHtml = (people, tag = () => '') => `<ul class="who">${people.map((p, i) => `<li><span class="n">${esc(p.name)}</span>${tag(i) || '<span></span>'}${p.hidden ? `<span class="note">丟了 ${p.items.length} 樣，開鍋才知道</span>` : itemsHtml(p)}${p.note ? `<span class="note" style="grid-column:1/-1">「${esc(p.note)}」</span>` : ''}</li>`).join('')}</ul>`;
 
@@ -279,7 +299,7 @@ function judging() {
     <label class="f">評審大名<input type="text" name="name" maxlength="${C.LIMIT.name + 2}" value="${esc(i ? store.read('name', '') : '')}" autocomplete="nickname"></label>
     <button class="btn ${i ? '' : 'red big'} wide">蓋章定讞</button></form>
     <div class="slip"><h3>鍋裡有誰</h3>${whoHtml(v.people)}</div>`);
-  S.redraw = () => scene.set({ base: v.base, seats: v.seats, people: v.people, lid: false, focus: S.focus }); S.redraw();
+  S.redraw = () => scene.set({ base: v.base, look: v.look, seats: v.seats, people: v.people, lid: false, focus: S.focus }); S.redraw();
 }
 async function submitJudge(form) {
   const f = form.elements, name = C.clean(f.name.value, C.LIMIT.name);
@@ -293,7 +313,7 @@ function final(seen = false) {
   const v = S.v, r = verdictOf(v); S.verdict = r;
   reveal({ v, r, seen: seen || memo(v.id).seen, onSeen: () => remember(S.pot, { seen: true }) });
 }
-const potModel = (v, r) => { const moods = {}; const mark = (x, mood) => x && v.people[x.k]?.items.forEach((it, i) => { moods[`${v.people[x.k].id}/${it.u ?? i}`] = mood; }); mark(r.mvp, 'love'); mark(r.culprit, 'sad'); return { base: v.base, seats: v.people.length, people: v.people.map((p, k) => ({ ...p, mood: r.mvp?.k === k ? 'love' : r.culprit?.k === k ? 'sad' : 'idle' })), moods }; };
+const potModel = (v, r) => { const moods = {}; const mark = (x, mood) => x && v.people[x.k]?.items.forEach((it, i) => { moods[`${v.people[x.k].id}/${it.u ?? i}`] = mood; }); mark(r.mvp, 'love'); mark(r.culprit, 'sad'); return { base: v.base, look: v.look, seats: v.people.length, people: v.people.map((p, k) => ({ ...p, mood: r.mvp?.k === k ? 'love' : r.culprit?.k === k ? 'sad' : 'idle' })), moods }; };
 function reveal({ v, r, seen, onSeen, pub }) {
   const m = potModel(v, r); S.card = { v, r, pub }; S.redraw = () => scene.set({ ...m, lid: false, focus: S.focus });
   const card = () => { show('final', verdictHtml(v, r, pub)); S.redraw(); if (!seen) sfx('stamp'); onSeen?.(); onVerdict(r, v.people, pub ? [S.pubMine] : memo(v.id).mine, v.people.length ? (v.seal?.time ?? v.end) - v.people[0].time : 0); };
@@ -337,7 +357,7 @@ function lobby(day) {
   S.pot = S.v = null; S.isPub = true; S.per = PER; S.picks = []; S.table = null; S.cat = 'meat'; S.pubSeen = new Set(store.read('pubseen', []));
   S.alias ??= randomAlias(); S.pubMine = store.read('pub', {})[day] ?? null; S.pubView = '';
   show('public', '<div class="slip stack"><h1>路人鍋</h1><p>正在找今天的桌子…</p></div>');
-  scene.set({ base: baseOfDay(day), seats: TABLE, people: [], next: null, lid: false });
+  scene.set({ base: baseOfDay(day), look: lookOfDay(day), seats: TABLE, people: [], next: null, lid: false });
   // 本機開發可用 ?relay=ws://localhost:7447 換成假的中繼站，不會寫到公開網路
   const dev = location.hostname === 'localhost' && new URLSearchParams(location.search).get('relay');
   S.pub = new PublicPot(day, { ...(dev && { relays: [dev] }), onChange: () => drawLobby(), onState: () => { const el = $('#live'); if (el) { el.className = `live ${S.pub.up ? '' : 'off'}`; el.textContent = S.pub.up ? '連線中' : '斷線了'; } } });
@@ -348,15 +368,15 @@ function drawLobby(force) {
   const P = S.pub; if (!P?.ready) return;
   const day = P.day, today = day === dayKey(), tables = P.tables(), mineAt = tables.findIndex((t) => t.people.some((p) => p.id === S.pubMine));
   const no = Math.max(1, Math.min(S.table ?? (mineAt >= 0 ? mineAt + 1 : tables.length), tables.length || 1)), t = tables[no - 1] ?? { no: 1, people: [], done: false };
-  S.pubModel = () => ({ base: baseOfDay(day), seats: TABLE, people: t.people });
+  S.pubModel = () => ({ base: baseOfDay(day), look: lookOfDay(day), seats: TABLE, people: t.people });
   const y = new Date(Date.parse(day + 'T12:00:00+08:00') - 864e5).toISOString().slice(0, 10);
   const nav = `${tables.length > 1 ? `<div class="tabs">${tables.map((x) => `<button type="button" aria-selected="${x.no === no}" data-act="table" data-v="${x.no}">第 ${x.no} 桌${x.done ? '・開鍋' : ''}</button>`).join('')}</div>` : ''}`;
-  const head = `<div class="meta"><span id="live" class="live ${P.up ? '' : 'off'}">${P.up ? '連線中' : '斷線了'}</span><span>${+day.slice(5, 7)} 月 ${+day.slice(8)} 日</span><span>${BASES[baseOfDay(day)].name}</span><span>${t.people.length}/${TABLE} 人</span></div>`;
+  const head = `<div class="meta"><span id="live" class="live ${P.up ? '' : 'off'}">${P.up ? '連線中' : '斷線了'}</span><span>${+day.slice(5, 7)} 月 ${+day.slice(8)} 日</span><span>${BASES[baseOfDay(day)].name}</span><span>${lookOf(lookOfDay(day)).name}</span><span>${t.people.length}/${TABLE} 人</span></div>`;
   const past = `<button class="link" data-act="yesterday" data-v="${y}">看前一天的路人鍋</button>`;
   if (t.done) {
     const key = `${day}/${no}/${t.people.length}`, seedId = t.people.map((p) => p.id.slice(0, 8)).join(''), end = t.full ? t.people.at(-1).time : Math.floor(Date.parse(day + 'T23:59:00+08:00') / 60000);
     if (S.pubView === key && !force) return S.redraw === drawLobby ? null : scene.set({ ...potModel(S.card.v, S.card.r), lid: !!S.lift, focus: S.focus });
-    S.pubView = key; const v = { name: pubName(day, no), code: `R${no}`, base: baseOfDay(day), people: t.people, end, late: [] }, r = autoJudge({ base: v.base, people: v.people, seed: seedId, end }, parseInt(seedId[0], 16) % 3);
+    S.pubView = key; const v = { name: pubName(day, no), code: `R${no}`, base: baseOfDay(day), look: lookOfDay(day), people: t.people, end, late: [] }, r = autoJudge({ base: v.base, people: v.people, seed: seedId, end }, parseInt(seedId[0], 16) % 3);
     reveal({ v, r, pub: true, seen: S.pubSeen.has(key), onSeen: () => { S.pubSeen.add(key); store.write('pubseen', [...S.pubSeen].slice(-60)); if (nav) panel.insertAdjacentHTML('afterbegin', `<div class="slip" style="padding-bottom:6px">${nav}</div>`); } });
     return;
   }
@@ -366,14 +386,14 @@ function drawLobby(force) {
     if (mode === 'toss') show('toss', `<form class="slip" data-form="pubtoss">${nav}${head}<h2>今天的路人鍋</h2><p class="lead" style="margin-bottom:12px">坐滿 ${TABLE} 個人就開鍋。這裡是公開的，所以暱稱用抽的，料也只能從菜單挑。</p>${P.up ? '' : '<div class="quote"><b>連不上路人鍋</b><span>網路可能擋住了，等一下再試，或先自己揪一鍋。</span></div>'}<div id="menu"></div><div class="bar"><div id="plates"></div><div class="alias"><span id="alias">${aliasOf(S.alias)}</span><button type="button" class="btn" data-act="reroll">重抽</button></div><button class="btn red wide">丟進路人鍋</button></div></form><p class="hint" style="margin:12px 4px">丟進去的代號和料會公開，送出後不能刪除。${past}</p>`);
     else show('public', `<div class="slip stack">${nav}${head}<h1>${{ done: '丟進去了', watch: `第 ${no} 桌正在等人`, empty: '這天沒有人來' }[mode]}</h1><p>${mode === 'done' ? `你是「${esc(tables[mineAt]?.people.find((p) => p.id === S.pubMine)?.name ?? '路人')}」。還差 ${TABLE - t.people.length} 個路人就開鍋，有人丟料你會看到它掉下來。` : mode === 'watch' ? `你今天已經丟過第 ${mineAt + 1} 桌了，明天換新鍋再來。` : '鍋子空空的，去今天那鍋看看。'}</p>${mode !== 'empty' ? `<button class="btn red big wide" data-act="sharepublic">${touch && navigator.share ? '叫更多路人來' : '複製連結，叫更多路人來'}</button>` : '<button class="btn red wide" data-act="publicnow">去今天的路人鍋</button>'}<button class="btn wide" data-act="new">自己揪一鍋</button>${t.people.length ? `<div><h3>這桌有誰</h3>${whoHtml(t.people)}</div>` : ''}${past}</div>${adsHtml('等路人的時候，去隔壁攤晃晃', 'public')}`);
   }
-  if (mode === 'toss') drawToss(); else scene.set({ base: baseOfDay(day), seats: TABLE, people: t.people, next: null, lid: false, focus: S.focus });
+  if (mode === 'toss') drawToss(); else scene.set({ base: baseOfDay(day), look: lookOfDay(day), seats: TABLE, people: t.people, next: null, lid: false, focus: S.focus });
 }
 async function submitPublic(form) {
   if (!S.picks.length) { shake($('.plates')); return toast('先丟一樣再走'); }
   const btn = form.querySelector('.btn.red'); btn.disabled = true; btn.textContent = '下鍋中…';
   const id = await S.pub.drop({ alias: S.alias, items: S.picks });
   if (!id) { btn.disabled = false; btn.textContent = '丟進路人鍋'; return toast('沒丟成功，請再按一次'); }
-  store.write('pub', { [S.pub.day]: id }); S.pubMine = id; onToss(S.picks, { pub: true }); S.picks = []; S.table = null; sfx('pass'); drawLobby(true);
+  store.write('pub', { [S.pub.day]: id }); S.pubMine = id; onToss(S.picks, { pub: true, base: baseOfDay(S.pub.day) }); S.picks = []; S.table = null; sfx('pass'); drawLobby(true);
 }
 
 /* ---------- 壞掉的連結 ---------- */
@@ -382,7 +402,7 @@ function broken(code, hash) {
   const msg = { truncated: ['連結好像少了一截', '聊天軟體有時候會把長連結切斷。請對方按「複製連結」重傳一次，或把整段訊息貼到下面。'], forged: ['這鍋的料被動過手腳', '有人改了前面的人丟的東西，封條對不起來。請用上一位傳的連結。'], version: ['這鍋太新了', '重新整理頁面，更新後再打開一次。'], nocrypto: ['這個瀏覽器開不了鍋', '請改用 Safari 或 Chrome 打開。'] }[code] ?? ['這條連結打不開', '請對方重新傳一次。'];
   show('err', `<div class="slip stack err">${food(BAG, 'sad')}<h1>${msg[0]}</h1><p>${msg[1]}</p>${mergeHtml('貼上連結')}<button class="btn red wide" data-act="new">自己開一鍋</button><button class="link" data-act="home">回首頁</button></div>`);
   panel.querySelector('details').open = true; if (hash.length > 40) $('#paste').value = '';
-  scene.set({ base: 0, seats: 6, people: [], lid: true });
+  scene.set({ base: 0, look: myLook(), seats: 6, people: [], lid: true });
 }
 
 /* ---------- 事件 ---------- */
@@ -394,6 +414,7 @@ const ACT = {
   cat: (b) => { S.cat = b.dataset.v; paintMenu(true); const t = $(`#menu [data-act=cat][data-v="${S.cat}"]`); t.focus({ preventScroll: true }); t.scrollIntoView({ inline: 'nearest', block: 'nearest' }); },
   pick: (b) => pick({ f: +b.dataset.v }, b.querySelector('svg').getBoundingClientRect()),
   own: (b) => { const i = $('#own'), label = C.clean(i.value, C.LIMIT.custom); if (!label) { shake(i); return i.focus(); } pick({ f: C.CUSTOM, label }, b.getBoundingClientRect()); },
+  locked: (b) => { shake(b); toast(howTo(FOODS[+b.dataset.v])); }, look: pickLook,
   unpick: (b) => { S.picks.splice(+b.dataset.v, 1); sfx('scoop'); drawToss(); },
   share: () => send(shareText(), '複製好了，甩給下一位吧'), invite: () => send(S.invite, '複製好了，貼給評審吧'), selecturl: (b) => b.select(),
   sharefinal: () => send(finalText(), '複製好了，貼回群組吧'), badges: () => go('#badges'),

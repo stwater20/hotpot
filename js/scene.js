@@ -1,5 +1,6 @@
 // 圓桌與鍋子：畫在一張 1000×1000 的 SVG 裡，食材會漂、會撞、會被攪拌。
 import { INK, FACES, MYSTERY, foodOf, bodySvg, faceSvg } from './foods.js';
+import { lookOf, tableSvg, potSvg } from './looks.js';
 
 export const BASES = [
   { name: '麻辣鍋', soup: '#D8412F', deep: '#B32A20', oil: '#FF8A4A', desc: '辣到忘記煩惱' },
@@ -23,8 +24,8 @@ const wall = Array.from({ length: 31 }, (_, i) => { // S 形隔板上的點，�
 const CLOUD = 'M-60 30C-96 30-100-8-70-18C-76-54-34-66-16-46C-4-78 48-74 50-38C86-40 98 8 74 22C70 32 60 32 50 30Z';
 
 export class Scene {
-  constructor(svg, { onSeat, onDizzy } = {}) {
-    this.svg = svg; this.onDizzy = onDizzy; this.bodies = []; this.onSeat = onSeat; this.t = 0;
+  constructor(svg, { onSeat, onDizzy, onLook } = {}) {
+    this.svg = svg; this.onLook = onLook; this.look = lookOf(0); this.onDizzy = onDizzy; this.bodies = []; this.onSeat = onSeat; this.t = 0;
     svg.setAttribute('viewBox', '0 0 1000 1000');
     svg.innerHTML = ['table', 'fire', 'pot', 'soup', 'items', 'fx', 'steam', 'lid', 'seats'].map((l) => `<g data-l="${l}"></g>`).join('');
     this.l = Object.fromEntries([...svg.children].map((g) => [g.dataset.l, g]));
@@ -36,10 +37,8 @@ export class Scene {
   }
 
   #furniture() {
-    const petals = Array.from({ length: 36 }, (_, i) => { const a = i / 36 * Math.PI * 2; return `<circle cx="${(C + Math.cos(a) * 472).toFixed(1)}" cy="${(C + Math.sin(a) * 472).toFixed(1)}" r="26"/>`; }).join('');
-    this.l.table.innerHTML = `<circle cx="506" cy="514" r="486" fill="#2C6E5C" opacity=".28"/><g fill="#FFF6E0" stroke="${INK}" stroke-width="5">${petals}</g><circle cx="${C}" cy="${C}" r="474" fill="#FFF6E0"/><circle cx="${C}" cy="${C}" r="458" fill="#FFC94D"/><circle cx="${C}" cy="${C}" r="458" fill="none" stroke="#F2A93B" stroke-width="6" stroke-dasharray="4 18" stroke-linecap="round"/><circle cx="${C}" cy="${C}" r="372" fill="#F5B03A" opacity=".55"/>`;
+    this.l.table.innerHTML = tableSvg(this.look); this.l.pot.innerHTML = potSvg(this.look);
     this.l.fire.innerHTML = Array.from({ length: 24 }, (_, i) => `<g transform="rotate(${i * 15} ${C} ${C})"><path class="flame" style="animation-delay:${-(i * 137 % 700)}ms" d="M${C - 22} 184C${C - 20} 160 ${C - 8} 158 ${C} ${i % 2 ? 136 : 144}C${C + 8} 158 ${C + 20} 160 ${C + 22} 184Z" fill="${i % 2 ? '#4FA3F0' : '#FF8A2B'}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/></g>`).join('');
-    this.l.pot.innerHTML = `<g fill="#AEBBC6" stroke="${INK}" stroke-width="7" stroke-linejoin="round"><path d="M186 440C140 436 128 462 128 500S140 564 186 560L186 530C164 532 160 522 160 500S164 468 186 470Z"/><path d="M814 440C860 436 872 462 872 500S860 564 814 560L814 530C836 532 840 522 840 500S836 468 814 470Z"/></g><circle cx="${C}" cy="${C}" r="${POT}" fill="#C9D4DC" stroke="${INK}" stroke-width="7"/><path d="M236 330A314 314 0 0 1 420 200" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".9"/><path d="M770 660A314 314 0 0 1 640 776" fill="none" stroke="#97A6B2" stroke-width="12" stroke-linecap="round"/><circle cx="${C}" cy="${C}" r="${R + 14}" fill="#8B99A6" stroke="${INK}" stroke-width="5"/>`;
     this.l.steam.innerHTML = [[380, 300, .9], [610, 250, .7], [500, 420, 1.1]].map(([x, y, s], i) => `<g transform="translate(${x} ${y}) scale(${s})"><path class="steam s${i}" d="${CLOUD}" fill="#fff"/></g>`).join('');
   }
 
@@ -52,16 +51,17 @@ export class Scene {
     const bits = Array.from({ length: 12 }, () => { const a = r() * 6.28, d = 60 + r() * (R - 90); return `<circle cx="${(C + Math.cos(a) * d).toFixed()}" cy="${(C + Math.sin(a) * d).toFixed()}" r="8" fill="none" stroke="#5FA843" stroke-width="5"/>`; }).join('');
     const bubbles = Array.from({ length: 14 }, (_, i) => { const a = r() * 6.28, d = Math.sqrt(r()) * (R - 24); return `<circle class="bubble" style="animation-delay:${-(i * 311 % 2600)}ms" cx="${(C + Math.cos(a) * d).toFixed()}" cy="${(C + Math.sin(a) * d).toFixed()}" r="${(9 + r() * 13).toFixed()}" fill="#fff" fill-opacity=".45" stroke="#fff" stroke-width="3"/>`; }).join('');
     const half = b.soup2 ? `<path d="${S_CURVE}A${R} ${R} 0 0 0 ${C} ${C - R}Z" fill="${this.color2}"/>` : '';
-    this.l.soup.innerHTML = `<circle cx="${C}" cy="${C}" r="${R}" fill="${soup}"/>${half}<circle cx="${C}" cy="${C}" r="${R - 9}" fill="none" stroke="${b.soup2 ? INK : deep}" stroke-width="18" opacity="${b.soup2 ? .13 : .45}"/>${blobs}${bits}${bubbles}${b.soup2 ? `<path d="${S_CURVE}" fill="none" stroke="${INK}" stroke-width="22"/><path d="${S_CURVE}" fill="none" stroke="#C9D4DC" stroke-width="13"/>` : ''}<circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="${INK}" stroke-width="5"/>`;
+    this.l.soup.innerHTML = `<circle cx="${C}" cy="${C}" r="${R}" fill="${soup}"/>${half}<circle cx="${C}" cy="${C}" r="${R - 9}" fill="none" stroke="${b.soup2 ? INK : deep}" stroke-width="18" opacity="${b.soup2 ? .13 : .45}"/>${blobs}${bits}${bubbles}${b.soup2 ? `<path d="${S_CURVE}" fill="none" stroke="${INK}" stroke-width="22"/><path d="${S_CURVE}" fill="none" stroke="${this.look.pot.body}" stroke-width="13"/>` : ''}<circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="${INK}" stroke-width="5"/>`;
   }
   side(x, y) { // >0 在右側淺色湯（鴛鴦鍋）
     const top = y < C, cy = top ? C - R / 2 : C + R / 2, inside = Math.hypot(x - C, y - cy) < R / 2;
     return (top ? (inside ? -1 : x - C) : (inside ? 1 : x - C));
   }
 
-  /* model: { base, seats, people:[{name, items, id, hidden}], next, lid, focus } */
+  /* model: { base, look, seats, people:[{name, items, id, hidden}], next, lid, focus } */
   set(m) {
-    const first = !this.m; this.m = m;
+    const first = !this.m, look = lookOf(m.look); this.m = m;
+    if (look !== this.look || first) { this.look = look; this.#furniture(); this.lidOn = null; this.onLook?.(look); }
     const want = m.people.flatMap((p, k) => p.items.map((it, i) => ({ key: `${p.id}/${it.u ?? i}`, it, who: k, hidden: !!p.hidden })));
     const old = new Map(this.bodies.map((b) => [b.key, b])), n = Math.max(1, want.length);
     this.size = Math.max(92, Math.min(165, Math.sqrt(Math.PI * R * R / n) * .98));
@@ -93,15 +93,15 @@ export class Scene {
       const a = -Math.PI / 2 + i / n * Math.PI * 2, x = C + Math.cos(a) * RING, y = C + Math.sin(a) * (RING - 4), p = m.people[i], me = i === m.next;
       this.seatAt.push([x, y]);
       const at = `transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${big})"`;
-      if (!p) return `<g ${at} class="${me ? 'seat-next' : ''}"><circle r="42" fill="${me ? '#fff' : '#FFDD8A'}" stroke="${INK}" stroke-width="5" stroke-dasharray="${me ? '0' : '9 10'}"/>${me ? `<text y="13" text-anchor="middle" font-size="36" font-weight="900" fill="#D9341F" class="lbl">你</text>` : `<path d="M-13 0H13M0-13V13" stroke="${INK}" stroke-width="6" stroke-linecap="round" opacity=".45"/>`}</g>`;
+      if (!p) return `<g ${at} class="${me ? 'seat-next' : ''}"><circle r="42" fill="${me ? '#fff' : this.look.seat}" stroke="${INK}" stroke-width="5" stroke-dasharray="${me ? '0' : '9 10'}"/>${me ? `<text y="13" text-anchor="middle" font-size="36" font-weight="900" fill="#D9341F" class="lbl">你</text>` : `<path d="M-13 0H13M0-13V13" stroke="${INK}" stroke-width="6" stroke-linecap="round" opacity=".45"/>`}</g>`;
       const c = COLORS[i % COLORS.length], food = p.hidden ? MYSTERY : foodOf(p.items[0] ?? { f: 255 }), w = labelWidth(p.name, 29) + 26, dx = (Math.max(w / 2 * big - 8, Math.min(1008 - w / 2 * big, x)) - x) / big; // 長名牌往桌子內側挪，手機才不會被切掉
       return `<g ${at} data-seat="${i}" role="button" tabindex="0" aria-label="${esc(p.name)}丟了什麼" class="seat${m.focus === i ? ' on' : ''}"><circle cx="3" cy="7" r="46" fill="${INK}" opacity=".18"/><circle r="46" fill="#fff" stroke="${INK}" stroke-width="5"/><circle r="36" fill="${c}" stroke="${INK}" stroke-width="3"/><g transform="translate(-32 -40) scale(.64)">${p.items.length ? bodySvg(food) + faceSvg(food, p.mood ?? 'idle') : ''}</g><g class="tag" data-tag="${esc(p.name)}"><rect x="${dx - w / 2}" y="22" width="${w}" height="42" rx="12" fill="#fff" stroke="${INK}" stroke-width="4"/><text class="lbl" x="${dx}" y="53" text-anchor="middle" font-size="29" font-weight="700" fill="${INK}">${esc(p.name)}</text></g></g>`;
     }).join('');
   }
 
   #lid(on) {
-    if (!!on === this.lidOn) return; this.lidOn = !!on;
-    this.l.lid.innerHTML = on ? `<g class="lid"><circle cx="${C}" cy="${C + 8}" r="${POT + 8}" fill="${INK}" opacity=".2"/><circle cx="${C}" cy="${C}" r="${POT + 6}" fill="#DCE5EB" stroke="${INK}" stroke-width="8"/><circle cx="${C}" cy="${C}" r="268" fill="none" stroke="#AEBBC6" stroke-width="8"/><circle cx="${C}" cy="${C}" r="196" fill="none" stroke="#C3CED6" stroke-width="6"/><path d="M262 400A262 262 0 0 1 400 262" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round"/><g transform="translate(${C} ${C + 98}) scale(3)">${FACES.bath(INK)}</g><circle cx="${C}" cy="${C - 10}" r="62" fill="#E23D2E" stroke="${INK}" stroke-width="8"/><path d="M470 462A44 44 0 0 1 500 448" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/></g>` : '';
+    if (!!on === this.lidOn) return; this.lidOn = !!on; const p = this.look.pot, top = mix(p.body, '#ffffff', .38);
+    this.l.lid.innerHTML = on ? `<g class="lid"><circle cx="${C}" cy="${C + 8}" r="${POT + 8}" fill="${INK}" opacity=".2"/><circle cx="${C}" cy="${C}" r="${POT + 6}" fill="${top}" stroke="${INK}" stroke-width="8"/><circle cx="${C}" cy="${C}" r="268" fill="none" stroke="${p.body}" stroke-width="8"/><circle cx="${C}" cy="${C}" r="196" fill="none" stroke="${p.body}" stroke-width="6"/><path d="M262 400A262 262 0 0 1 400 262" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round"/><g transform="translate(${C} ${C + 98}) scale(3)">${FACES.bath(INK)}</g><circle cx="${C}" cy="${C - 10}" r="62" fill="#E23D2E" stroke="${INK}" stroke-width="8"/><path d="M470 462A44 44 0 0 1 500 448" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/></g>` : '';
   }
   async liftLid() {
     const lid = this.l.lid.firstElementChild; if (!lid) return;

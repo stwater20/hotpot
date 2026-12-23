@@ -39,14 +39,26 @@ const COMBOS = [
   ['光腳回家', -6, (k) => has(k, 'slipper'), '有人今天只穿一隻拖鞋'],
   ['冰火九重天', -4, (k, b) => spicy(b) && has(k, 'icecream'), '霜淇淋在麻辣鍋裡活了 0.3 秒'],
   ['香菜派對', 4, (k, _b, c) => c.cilantro >= 3, '討厭香菜的人已離席'],
+  // 以下都要有隱藏食材才會出現，所以不會動到以前煮好的鍋
+  ['酸辣冬蔭功', 10, (k) => has(k, 'lime', 'shrimp'), '酸的辣的鮮的一次到齊'],
+  ['正港部隊鍋', 10, (k) => has(k, 'kimchi', 'spam', 'noodles'), '泡菜、午餐肉、泡麵，全員歸隊'],
+  ['起司拉絲大賽', 9, (k) => has(k, 'cheese', 'baguette'), '麵包掉進鍋裡的人負責洗碗'],
+  ['七上八下', 9, (k, b) => spicy(b) && has(k, 'tripe'), '毛肚在麻辣鍋裡涮得剛剛好'],
+  ['總鋪師出手', 8, (k) => has(k, 'lobster') && some(k, 1, 'beef', 'pork', 'chicken'), '有龍蝦有肉，紅包要包大一點'],
+  ['居酒屋第二攤', 7, (k) => has(k, 'takoyaki', 'sushi'), '說好只坐一下的'],
+  ['夜市收攤', 6, (k) => has(k, 'popchick', 'guabao'), '老闆把剩的全倒進來了'],
+  ['賞月火鍋', 6, (k) => has(k, 'moon') && some(k, 1, 'egg', 'cloud'), '月亮掉進鍋裡，大家都在等它熟'],
+  ['縱深防禦', 6, (k) => has(k, 'firewall', 'usb'), '先撿隨身碟，再補防火牆'],
+  ['甜到牙醫報警', -5, (k) => has(k, 'choco') && some(k, 1, 'pudding', 'boba', 'gummy', 'icecream'), '這鍋可以直接刷牙'],
+  ['消防演練', -6, (k) => has(k, 'extinguisher'), '火滅了，湯也沒了'],
 ];
 const LOVES = [ // 湯底合拍的食材 / 不合的食材
-  ['duckblood tofu beef stinky chili udon enoki', 'pudding icecream pineapple salmon'],
-  ['salmon clam shrimp daikon udon shiitake naruto crab', 'boba durian chili'],
-  ['tomato cheese beef cabbage egg corn', 'century durian boba'],
-  ['cheese corn pumpkin salmon chicken taro bokchoy', 'duckblood stinky century chili'],
-  ['beef pork gongwan squid eggdump noodles cabbage ricecake', 'pudding icecream boba'],
-  ['beef tofu enoki shrimp eggdump gongwan', 'durian pudding'],
+  ['duckblood tofu beef stinky chili udon enoki tripe pandabun kimchi', 'pudding icecream pineapple salmon choco sushi'],
+  ['salmon clam shrimp daikon udon shiitake naruto crab lobster takoyaki', 'boba durian chili choco kimchi'],
+  ['tomato cheese beef cabbage egg corn lime baguette', 'century durian boba choco'],
+  ['cheese corn pumpkin salmon chicken taro bokchoy baguette coconut', 'duckblood stinky century chili tripe kimchi'],
+  ['beef pork gongwan squid eggdump noodles cabbage ricecake guabao spam', 'pudding icecream boba choco'],
+  ['beef tofu enoki shrimp eggdump gongwan tripe', 'durian pudding choco'],
 ].map((r) => r.map((s) => new Set(s.split(' '))));
 const clamp = (n) => Math.max(0, Math.min(100, Math.round(n)));
 const rng = (hexSeed) => { let s = 2166136261; for (const c of hexSeed) s = Math.imul(s ^ c.charCodeAt(0), 16777619); return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
